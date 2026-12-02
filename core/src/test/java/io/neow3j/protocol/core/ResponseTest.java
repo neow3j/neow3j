@@ -94,6 +94,7 @@ import io.neow3j.protocol.core.response.OracleResponseAttribute;
 import io.neow3j.protocol.core.response.OracleResponseCode;
 import io.neow3j.protocol.core.response.PopulatedBlocks;
 import io.neow3j.protocol.core.response.Transaction;
+import io.neow3j.protocol.core.response.TransactionOrSigningContext;
 import io.neow3j.protocol.core.response.TransactionAttribute;
 import io.neow3j.protocol.core.response.TransactionSigner;
 import io.neow3j.protocol.core.stackitem.ByteStringStackItem;
@@ -2972,6 +2973,68 @@ public class ResponseTest extends ResponseTester {
                                 "EQwhA/HsPB4oPogN5unEifDyfBkAfFM4WqpMDJF8MgB57a3yEQtBMHOzuw=="
                         )
                 ));
+
+        assertFalse(sendFrom.getSendFrom().isSigningContext());
+        assertThrows(IllegalStateException.class, () -> sendFrom.getSendFrom().getSigningContext());
+    }
+
+    @Test
+    public void testSendFrom_signingContext() {
+        // Response of a Neo node 3.11.3 for a 2-of-2 multi-sig sender whose wallet only holds one of the keys.
+        buildResponse(
+                "{\n" +
+                        "    \"jsonrpc\": \"2.0\",\n" +
+                        "    \"id\": 7,\n" +
+                        "    \"result\": {\n" +
+                        "        \"type\": \"Neo.Network.P2P.Payloads.Transaction\",\n" +
+                        "        \"hash\": \"0x716398637acf3559f009d1977cbe2a67308e1d9d2ebb13c20f8bed8dfaa9542c\",\n" +
+                        "        \"data\": \"AGGZNBLX1IkAAAAAALCBBwAAAAAAjBYAAAFL1P6jaZVmlggF5i8AQB2wkvF97wEAW" +
+                        "wsCAOH1BQwUuSZrmWw\\u002BYAPQqwNFM0pj653R868MFEvU/qNplWaWCAXmLwBAHbCS8X3vFMAfDAh0cmFuc2Zlcgw" +
+                        "Uz3bii9AGLEpHjuNVYQETGfPPpNJBYn1bUjk=\",\n" +
+                        "        \"items\": {\n" +
+                        "            \"0xef7df192b01d40002fe6050896669569a3fed44b\": {\n" +
+                        "                \"script\": \"EgwhA\\u002BOcgEwdaasPWukanPfGz6oEZiges1zifYS8AEAzzEE" +
+                        "sDCEC/SW/djbkyuec5VwllUlWwknc7Bk6cnz0elp0d56SgKoSQZ7Q3Do=\",\n" +
+                        "                \"parameters\": [{\"type\": \"Signature\"}, {\"type\": \"Signature\"}],\n" +
+                        "                \"signatures\": {\n" +
+                        "                    \"03e39c804c1d69ab0f5ae91a9cf7c6cfaa0466281eb35ce27d84bc004033cc412c\": " +
+                        "\"/lbBw5UvTyg\\u002B4zBgy4FnyVWRde0s2QUYyqGXAWwmHIINgyzAjVuof4zhAihb8TZzx7KBGxagkPV6Qk01q" +
+                        "LTudA==\"\n" +
+                        "                }\n" +
+                        "            }\n" +
+                        "        },\n" +
+                        "        \"network\": 123456789\n" +
+                        "    }\n" +
+                        "}"
+        );
+
+        String expectedHash = "0x716398637acf3559f009d1977cbe2a67308e1d9d2ebb13c20f8bed8dfaa9542c";
+        String expectedData = "AGGZNBLX1IkAAAAAALCBBwAAAAAAjBYAAAFL1P6jaZVmlggF5i8AQB2wkvF97wEAWwsCAOH1BQwUuSZr" +
+                "mWw+YAPQqwNFM0pj653R868MFEvU/qNplWaWCAXmLwBAHbCS8X3vFMAfDAh0cmFuc2ZlcgwUz3bii9AGLEpHjuNVYQETGfPPpNJB" +
+                "Yn1bUjk=";
+        Map<String, String> expectedSignatures = new HashMap<>();
+        expectedSignatures.put("03e39c804c1d69ab0f5ae91a9cf7c6cfaa0466281eb35ce27d84bc004033cc412c",
+                "/lbBw5UvTyg+4zBgy4FnyVWRde0s2QUYyqGXAWwmHIINgyzAjVuof4zhAihb8TZzx7KBGxagkPV6Qk01qLTudA==");
+        Map<String, ContractParametersContext.ContextItem> expectedItems = new HashMap<>();
+        expectedItems.put("0xef7df192b01d40002fe6050896669569a3fed44b", new ContractParametersContext.ContextItem(
+                "EgwhA+OcgEwdaasPWukanPfGz6oEZiges1zifYS8AEAzzEEsDCEC/SW/djbkyuec5VwllUlWwknc7Bk6cnz0elp0d56S" +
+                        "gKoSQZ7Q3Do=",
+                asList(new ContractParameter(ContractParameterType.SIGNATURE),
+                        new ContractParameter(ContractParameterType.SIGNATURE)),
+                expectedSignatures));
+        ContractParametersContext expectedContext = new ContractParametersContext(expectedHash, expectedData,
+                expectedItems, 123456789L);
+
+        TransactionOrSigningContext sendFrom = deserialiseResponse(NeoSendFrom.class).getSendFrom();
+        assertTrue(sendFrom.isSigningContext());
+        assertThat(sendFrom.getHash(), is(new Hash256(expectedHash)));
+        assertThat(sendFrom.getSigningContext(), is(expectedContext));
+
+        assertThat(deserialiseResponse(NeoSendMany.class).getSendMany().getSigningContext(), is(expectedContext));
+        assertThat(deserialiseResponse(NeoSendToAddress.class).getSendToAddress().getSigningContext(),
+                is(expectedContext));
+        assertThat(deserialiseResponse(NeoCancelTransaction.class).getTransaction().getSigningContext(),
+                is(expectedContext));
     }
 
     @Test
