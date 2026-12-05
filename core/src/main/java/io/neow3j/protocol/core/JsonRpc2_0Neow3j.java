@@ -73,6 +73,7 @@ import io.neow3j.protocol.core.response.TransactionSigner;
 import io.neow3j.protocol.rx.JsonRpc2_0Rx;
 import io.neow3j.transaction.ContractParametersContext;
 import io.neow3j.transaction.Signer;
+import io.neow3j.transaction.Witness;
 import io.neow3j.types.ContractParameter;
 import io.neow3j.types.Hash160;
 import io.neow3j.types.Hash256;
@@ -85,6 +86,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static java.util.Arrays.asList;
@@ -714,13 +716,29 @@ public class JsonRpc2_0Neow3j extends Neow3j {
     @Override
     public Request<?, NeoInvokeFunction> invokeFunction(Hash160 contractHash, String functionName,
             List<ContractParameter> contractParams, Signer... signers) {
+        return invokeFunction(contractHash, functionName, contractParams, asList(signers), emptyList());
+    }
 
-        List<TransactionSigner> txSigners = stream(signers)
-                .map(TransactionSigner::new)
-                .collect(Collectors.toList());
+    /**
+     * Invokes the function with {@code functionName} of the smart contract with the specified contract hash.
+     * <p>
+     * The witnesses are attached to the signers at the same index. This allows, e.g., the {@code verify} method of a
+     * contract signer to be evaluated during the invocation.
+     *
+     * @param contractHash   the contract hash to invoke.
+     * @param functionName   the function to invoke.
+     * @param contractParams the parameters of the function.
+     * @param signers        the signers.
+     * @param witnesses      the witnesses of the signers. Must be empty or have the same size as {@code signers}.
+     * @return the request object.
+     */
+    @Override
+    public Request<?, NeoInvokeFunction> invokeFunction(Hash160 contractHash, String functionName,
+            List<ContractParameter> contractParams, List<Signer> signers, List<Witness> witnesses) {
+
         return new Request<>(
                 "invokefunction",
-                asList(contractHash, functionName, contractParams, txSigners),
+                asList(contractHash, functionName, contractParams, toTransactionSigners(signers, witnesses)),
                 neow3jService,
                 NeoInvokeFunction.class);
     }
@@ -755,13 +773,28 @@ public class JsonRpc2_0Neow3j extends Neow3j {
     @Override
     public Request<?, NeoInvokeFunction> invokeFunctionDiagnostics(Hash160 contractHash, String functionName,
             List<ContractParameter> contractParams, Signer... signers) {
+        return invokeFunctionDiagnostics(contractHash, functionName, contractParams, asList(signers), emptyList());
+    }
 
-        List<TransactionSigner> txSigners = stream(signers)
-                .map(TransactionSigner::new)
-                .collect(Collectors.toList());
+    /**
+     * Invokes the function with {@code functionName} of the smart contract with the specified contract hash.
+     * <p>
+     * Includes diagnostics from the invocation. The witnesses are attached to the signers at the same index.
+     *
+     * @param contractHash   the contract hash to invoke.
+     * @param functionName   the function to invoke.
+     * @param contractParams the parameters of the function.
+     * @param signers        the signers.
+     * @param witnesses      the witnesses of the signers. Must be empty or have the same size as {@code signers}.
+     * @return the request object.
+     */
+    @Override
+    public Request<?, NeoInvokeFunction> invokeFunctionDiagnostics(Hash160 contractHash, String functionName,
+            List<ContractParameter> contractParams, List<Signer> signers, List<Witness> witnesses) {
+
         return new Request<>(
                 "invokefunction",
-                asList(contractHash, functionName, contractParams, txSigners, true),
+                asList(contractHash, functionName, contractParams, toTransactionSigners(signers, witnesses), true),
                 neow3jService,
                 NeoInvokeFunction.class);
     }
@@ -775,11 +808,26 @@ public class JsonRpc2_0Neow3j extends Neow3j {
      */
     @Override
     public Request<?, NeoInvokeScript> invokeScript(String scriptHex, Signer... signers) {
+        return invokeScript(scriptHex, asList(signers), emptyList());
+    }
+
+    /**
+     * Invokes a script.
+     * <p>
+     * The witnesses are attached to the signers at the same index. This allows, e.g., the {@code verify} method of a
+     * contract signer to be evaluated during the invocation.
+     *
+     * @param scriptHex the script to invoke.
+     * @param signers   the signers.
+     * @param witnesses the witnesses of the signers. Must be empty or have the same size as {@code signers}.
+     * @return the request object.
+     */
+    @Override
+    public Request<?, NeoInvokeScript> invokeScript(String scriptHex, List<Signer> signers, List<Witness> witnesses) {
         String scriptBase64 = Base64.encode(scriptHex);
-        List<TransactionSigner> signersList = stream(signers).map(TransactionSigner::new).collect(Collectors.toList());
         return new Request<>(
                 "invokescript",
-                asList(scriptBase64, signersList),
+                asList(scriptBase64, toTransactionSigners(signers, witnesses)),
                 neow3jService,
                 NeoInvokeScript.class);
     }
@@ -795,13 +843,42 @@ public class JsonRpc2_0Neow3j extends Neow3j {
      */
     @Override
     public Request<?, NeoInvokeScript> invokeScriptDiagnostics(String scriptHex, Signer... signers) {
+        return invokeScriptDiagnostics(scriptHex, asList(signers), emptyList());
+    }
+
+    /**
+     * Invokes a script.
+     * <p>
+     * Includes diagnostics from the invocation. The witnesses are attached to the signers at the same index.
+     *
+     * @param scriptHex the script to invoke.
+     * @param signers   the signers.
+     * @param witnesses the witnesses of the signers. Must be empty or have the same size as {@code signers}.
+     * @return the request object.
+     */
+    @Override
+    public Request<?, NeoInvokeScript> invokeScriptDiagnostics(String scriptHex, List<Signer> signers,
+            List<Witness> witnesses) {
+
         String scriptBase64 = Base64.encode(scriptHex);
-        List<TransactionSigner> signersList = stream(signers).map(TransactionSigner::new).collect(Collectors.toList());
         return new Request<>(
                 "invokescript",
-                asList(scriptBase64, signersList, true),
+                asList(scriptBase64, toTransactionSigners(signers, witnesses), true),
                 neow3jService,
                 NeoInvokeScript.class);
+    }
+
+    private static List<TransactionSigner> toTransactionSigners(List<Signer> signers, List<Witness> witnesses) {
+        if (witnesses.isEmpty()) {
+            return signers.stream().map(TransactionSigner::new).collect(Collectors.toList());
+        }
+        if (witnesses.size() != signers.size()) {
+            throw new IllegalArgumentException(String.format("The number of witnesses (%d) must match the number " +
+                    "of signers (%d).", witnesses.size(), signers.size()));
+        }
+        return IntStream.range(0, signers.size())
+                .mapToObj(i -> new TransactionSigner(signers.get(i), witnesses.get(i)))
+                .collect(Collectors.toList());
     }
 
     /**
