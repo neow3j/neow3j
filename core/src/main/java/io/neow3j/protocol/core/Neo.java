@@ -64,6 +64,7 @@ import io.neow3j.protocol.core.response.NeoVerifyProof;
 import io.neow3j.protocol.core.response.TransactionSendToken;
 import io.neow3j.transaction.ContractParametersContext;
 import io.neow3j.transaction.Signer;
+import io.neow3j.transaction.Witness;
 import io.neow3j.types.ContractParameter;
 import io.neow3j.types.Hash160;
 import io.neow3j.types.Hash256;
@@ -160,15 +161,26 @@ public interface Neo {
     Request<?, NeoInvokeFunction> invokeFunction(Hash160 contractHash, String functionName,
             List<ContractParameter> params, Signer... signers);
 
+    Request<?, NeoInvokeFunction> invokeFunction(Hash160 contractHash, String functionName,
+            List<ContractParameter> params, List<Signer> signers, List<Witness> witnesses);
+
     Request<?, NeoInvokeFunction> invokeFunctionDiagnostics(Hash160 contractHash, String functionName,
             Signer... signers);
 
     Request<?, NeoInvokeFunction> invokeFunctionDiagnostics(Hash160 contractHash, String functionName,
             List<ContractParameter> params, Signer... signers);
 
+    Request<?, NeoInvokeFunction> invokeFunctionDiagnostics(Hash160 contractHash, String functionName,
+            List<ContractParameter> params, List<Signer> signers, List<Witness> witnesses);
+
     Request<?, NeoInvokeScript> invokeScript(String scriptHex, Signer... signers);
 
+    Request<?, NeoInvokeScript> invokeScript(String scriptHex, List<Signer> signers, List<Witness> witnesses);
+
     Request<?, NeoInvokeScript> invokeScriptDiagnostics(String scriptHex, Signer... signers);
+
+    Request<?, NeoInvokeScript> invokeScriptDiagnostics(String scriptHex, List<Signer> signers,
+            List<Witness> witnesses);
 
     Request<?, NeoTraverseIterator> traverseIterator(String sessionId, String iteratorId, int count);
 
