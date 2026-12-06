@@ -100,6 +100,7 @@ import io.neow3j.protocol.core.stackitem.ByteStringStackItem;
 import io.neow3j.protocol.core.stackitem.InteropInterfaceStackItem;
 import io.neow3j.protocol.core.stackitem.StackItem;
 import io.neow3j.protocol.core.witnessrule.WitnessRule;
+import io.neow3j.protocol.exceptions.RpcResponseErrorException;
 import io.neow3j.transaction.ContractParametersContext;
 import io.neow3j.transaction.TransactionAttributeType;
 import io.neow3j.transaction.WitnessScope;
@@ -166,6 +167,48 @@ public class ResponseTest extends ResponseTester {
         assertTrue(ethBlock.hasError());
         assertThat(ethBlock.getError(), equalTo(
                 new Response.Error(-32602, "Invalid address length, expected 40 got 64 bytes")));
+        assertThat(ethBlock.getError().getErrorCode(), is(RpcErrorCode.INVALID_PARAMS));
+    }
+
+    @Test
+    public void testErrorResponseWithNeoErrorCode() {
+        buildResponse(
+                "{\n" +
+                        "    \"jsonrpc\": \"2.0\",\n" +
+                        "    \"id\": 1,\n" +
+                        "    \"error\": {\n" +
+                        "        \"code\": -511,\n" +
+                        "        \"message\": \"Insufficient funds for fee\",\n" +
+                        "        \"data\": \"Insufficient GAS to pay for the fees.\"\n" +
+                        "    }\n" +
+                        "}"
+        );
+
+        NeoSendRawTransaction sendRawTransaction = deserialiseResponse(NeoSendRawTransaction.class);
+        assertThat(sendRawTransaction.getError().getErrorCode(), is(RpcErrorCode.INSUFFICIENT_FUNDS));
+
+        RpcResponseErrorException thrown = assertThrows(RpcResponseErrorException.class,
+                sendRawTransaction::getSendRawTransaction);
+        assertThat(thrown.getError(), is(sendRawTransaction.getError()));
+        assertThat(thrown.getError().getErrorCode(), is(RpcErrorCode.INSUFFICIENT_FUNDS));
+    }
+
+    @Test
+    public void testErrorResponseWithLegacyErrorCode() {
+        buildResponse(
+                "{\n" +
+                        "    \"jsonrpc\": \"2.0\",\n" +
+                        "    \"id\": 1,\n" +
+                        "    \"error\": {\n" +
+                        "        \"code\": -100,\n" +
+                        "        \"message\": \"Unknown block\"\n" +
+                        "    }\n" +
+                        "}"
+        );
+
+        NeoBlockCount blockCount = deserialiseResponse(NeoBlockCount.class);
+        assertThat(blockCount.getError().getCode(), is(-100));
+        assertNull(blockCount.getError().getErrorCode());
     }
 
     @Test
