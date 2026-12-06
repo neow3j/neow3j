@@ -204,6 +204,13 @@ public class NeoInstruction {
     private void checkOperandSize(byte[] operandPrefix, byte[] operand) {
         OperandSize operandSize = OpCode.getOperandSize(opcode);
 
+        // Opcode does not take an operand prefix but an operand prefix was specified.
+        if ((operandSize == null || operandSize.prefixSize() == 0) && operandPrefix != null
+                && operandPrefix.length != 0) {
+            throw new CompilerException(format("Tried to set an operand prefix (%s) on the opcode '%s' which doesn't " +
+                    "take an operand prefix.", toHexStringNoPrefix(operandPrefix), opcode.name()));
+        }
+
         // Opcode does not take an operand
         if (operandSize == null && (operand == null || operand.length == 0)) {
             return;
