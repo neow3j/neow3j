@@ -12,6 +12,7 @@ import io.neow3j.protocol.core.response.TransactionSendToken;
 import io.neow3j.protocol.http.HttpService;
 import io.neow3j.transaction.AccountSigner;
 import io.neow3j.transaction.ContractParametersContext;
+import io.neow3j.transaction.Witness;
 import io.neow3j.transaction.witnessrule.AndCondition;
 import io.neow3j.transaction.witnessrule.BooleanCondition;
 import io.neow3j.transaction.witnessrule.CalledByContractCondition;
@@ -43,6 +44,9 @@ import static io.neow3j.types.ContractParameter.string;
 import static io.neow3j.types.ContractParameterType.SIGNATURE;
 import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
+import static org.hamcrest.CoreMatchers.containsString;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class RequestTest extends RequestTester {
 
@@ -648,6 +652,64 @@ public class RequestTest extends RequestTester {
     }
 
     @Test
+    public void testInvokeFunction_withWitness() throws Exception {
+        neow3j.invokeFunction(
+                new Hash160("af7c7328eee5a275a3bcaee2bf0cf662b5e739be"),
+                "balanceOf",
+                asList(hash160(new Hash160("91b83e96f2a7c4fdf0c1688441ec61986c7cae26"))),
+                asList(calledByEntry(new Hash160("0xcadb3dc2faa3ef14a13b619c9a43124755aa2569"))),
+                asList(new Witness(new byte[]{0x0c, 0x03, 0x01, 0x02, 0x03}, new byte[]{0x11}))
+        ).send();
+
+        verifyResult("{\"jsonrpc\":\"2.0\"," +
+                "\"method\":\"invokefunction\"," +
+                "\"params\":[\"af7c7328eee5a275a3bcaee2bf0cf662b5e739be\",\"balanceOf\"," +
+                "[{\"type\":\"Hash160\",\"value\":\"91b83e96f2a7c4fdf0c1688441ec61986c7cae26\"}]," +
+                "[{\"account\":\"cadb3dc2faa3ef14a13b619c9a43124755aa2569\"," +
+                "\"scopes\":\"CalledByEntry\",\"allowedcontracts\":[],\"allowedgroups\":[],\"rules\":[]," +
+                "\"invocation\":\"DAMBAgM=\",\"verification\":\"EQ==\"}]" +
+                "]," +
+                "\"id\":1}"
+        );
+    }
+
+    @Test
+    public void testInvokeFunctionDiagnostics_withWitness() throws Exception {
+        neow3j.invokeFunctionDiagnostics(
+                new Hash160("af7c7328eee5a275a3bcaee2bf0cf662b5e739be"),
+                "symbol",
+                emptyList(),
+                asList(calledByEntry(new Hash160("0xcadb3dc2faa3ef14a13b619c9a43124755aa2569"))),
+                asList(new Witness(new byte[]{0x0c, 0x03, 0x01, 0x02, 0x03}, new byte[]{0x11}))
+        ).send();
+
+        verifyResult("{\"jsonrpc\":\"2.0\"," +
+                "\"method\":\"invokefunction\"," +
+                "\"params\":[\"af7c7328eee5a275a3bcaee2bf0cf662b5e739be\",\"symbol\",[]," +
+                "[{\"account\":\"cadb3dc2faa3ef14a13b619c9a43124755aa2569\"," +
+                "\"scopes\":\"CalledByEntry\",\"allowedcontracts\":[],\"allowedgroups\":[],\"rules\":[]," +
+                "\"invocation\":\"DAMBAgM=\",\"verification\":\"EQ==\"}]," +
+                "true]," +
+                "\"id\":1}"
+        );
+    }
+
+    @Test
+    public void testInvokeFunction_witnessCountMismatch() {
+        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
+                () -> neow3j.invokeFunction(
+                        new Hash160("af7c7328eee5a275a3bcaee2bf0cf662b5e739be"),
+                        "symbol",
+                        emptyList(),
+                        asList(calledByEntry(new Hash160("0xcadb3dc2faa3ef14a13b619c9a43124755aa2569")),
+                                calledByEntry(new Hash160("0xcc45cc8987b0e35371f5685431e3c8eeea306722"))),
+                        asList(new Witness(new byte[]{0x0c, 0x03, 0x01, 0x02, 0x03}, new byte[]{0x11}))
+                )
+        );
+        assertThat(thrown.getMessage(), containsString("number of witnesses (1) must match the number of signers (2)"));
+    }
+
+    @Test
     public void testInvokeScript() throws Exception {
         neow3j.invokeScript("10c00c08646563696d616c730c1425059ecb4878d3a875f91c51ceded330d4575fde41627d5b52")
                 .send();
@@ -684,6 +746,47 @@ public class RequestTest extends RequestTester {
                 "[{\"account\":\"cc45cc8987b0e35371f5685431e3c8eeea306722\"," +
                 "\"scopes\":\"CalledByEntry\",\"allowedcontracts\":[],\"allowedgroups\":[], " +
                 "\"rules\":[]}]]," +
+                "\"id\":1}"
+        );
+    }
+
+    @Test
+    public void testInvokeScriptWithWitness() throws Exception {
+        neow3j.invokeScript(
+                "10c00c08646563696d616c730c1425059ecb4878d3a875f91c51ceded330d4575fde41627d5b52",
+                asList(calledByEntry(new Hash160("0xcc45cc8987b0e35371f5685431e3c8eeea306722")),
+                        calledByEntry(new Hash160("0xcadb3dc2faa3ef14a13b619c9a43124755aa2569"))),
+                asList(new Witness(new byte[]{0x0c, 0x03, 0x01, 0x02, 0x03}, new byte[]{0x11}),
+                        new Witness(new byte[0], new byte[]{0x11}))
+        ).send();
+
+        verifyResult("{\"jsonrpc\":\"2.0\"," +
+                "\"method\":\"invokescript\"," +
+                "\"params\":[\"EMAMCGRlY2ltYWxzDBQlBZ7LSHjTqHX5HFHO3tMw1Fdf3kFifVtS\"," +
+                "[{\"account\":\"cc45cc8987b0e35371f5685431e3c8eeea306722\"," +
+                "\"scopes\":\"CalledByEntry\",\"allowedcontracts\":[],\"allowedgroups\":[],\"rules\":[]," +
+                "\"invocation\":\"DAMBAgM=\",\"verification\":\"EQ==\"}," +
+                "{\"account\":\"cadb3dc2faa3ef14a13b619c9a43124755aa2569\"," +
+                "\"scopes\":\"CalledByEntry\",\"allowedcontracts\":[],\"allowedgroups\":[],\"rules\":[]," +
+                "\"invocation\":\"\",\"verification\":\"EQ==\"}]]," +
+                "\"id\":1}"
+        );
+    }
+
+    @Test
+    public void testInvokeScriptDiagnosticsWithWitness() throws Exception {
+        neow3j.invokeScriptDiagnostics(
+                "10c00c08646563696d616c730c1425059ecb4878d3a875f91c51ceded330d4575fde41627d5b52",
+                asList(calledByEntry(new Hash160("0xcc45cc8987b0e35371f5685431e3c8eeea306722"))),
+                asList(new Witness(new byte[]{0x0c, 0x03, 0x01, 0x02, 0x03}, new byte[]{0x11}))
+        ).send();
+
+        verifyResult("{\"jsonrpc\":\"2.0\"," +
+                "\"method\":\"invokescript\"," +
+                "\"params\":[\"EMAMCGRlY2ltYWxzDBQlBZ7LSHjTqHX5HFHO3tMw1Fdf3kFifVtS\"," +
+                "[{\"account\":\"cc45cc8987b0e35371f5685431e3c8eeea306722\"," +
+                "\"scopes\":\"CalledByEntry\",\"allowedcontracts\":[],\"allowedgroups\":[],\"rules\":[]," +
+                "\"invocation\":\"DAMBAgM=\",\"verification\":\"EQ==\"}],true]," +
                 "\"id\":1}"
         );
     }

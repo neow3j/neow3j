@@ -3,6 +3,7 @@ package io.neow3j.protocol.core.response;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
@@ -15,9 +16,11 @@ import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
+import io.neow3j.crypto.Base64;
 import io.neow3j.protocol.ObjectMapperFactory;
 import io.neow3j.protocol.core.witnessrule.WitnessRule;
 import io.neow3j.transaction.Signer;
+import io.neow3j.transaction.Witness;
 import io.neow3j.transaction.WitnessScope;
 import io.neow3j.types.Hash160;
 
@@ -56,6 +59,14 @@ public class TransactionSigner {
     @JsonSetter(nulls = Nulls.AS_EMPTY)
     private List<WitnessRule> rules = new ArrayList<>();
 
+    @JsonProperty("invocation")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String invocation;
+
+    @JsonProperty("verification")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String verification;
+
     protected TransactionSigner() {
     }
 
@@ -71,6 +82,19 @@ public class TransactionSigner {
         this.rules = signer.getRules().stream()
                 .map(r -> new WitnessRule(r.getAction(), r.getCondition().toDTO()))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Creates a transaction signer that carries the given witness, e.g., to satisfy a contract's {@code verify}
+     * method in {@code invokefunction} or {@code invokescript}.
+     *
+     * @param signer  the signer.
+     * @param witness the witness of the signer.
+     */
+    public TransactionSigner(Signer signer, Witness witness) {
+        this(signer);
+        this.invocation = Base64.encode(witness.getInvocationScript().getScript());
+        this.verification = Base64.encode(witness.getVerificationScript().getScript());
     }
 
     public TransactionSigner(Hash160 account, List<WitnessScope> scopes, List<String> allowedContracts,
@@ -175,6 +199,20 @@ public class TransactionSigner {
         return rules.get(index);
     }
 
+    /**
+     * @return the Base64-encoded invocation script of this signer's witness, or null if no witness is attached.
+     */
+    public String getInvocation() {
+        return invocation;
+    }
+
+    /**
+     * @return the Base64-encoded verification script of this signer's witness, or null if no witness is attached.
+     */
+    public String getVerification() {
+        return verification;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -188,12 +226,15 @@ public class TransactionSigner {
                 Objects.equals(getScopes(), other.getScopes()) &&
                 Objects.equals(getAllowedContracts(), other.getAllowedContracts()) &&
                 Objects.equals(getAllowedGroups(), other.getAllowedGroups()) &&
-                Objects.equals(getRules(), other.getRules());
+                Objects.equals(getRules(), other.getRules()) &&
+                Objects.equals(getInvocation(), other.getInvocation()) &&
+                Objects.equals(getVerification(), other.getVerification());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getAccount(), getScopes(), getAllowedContracts(), getAllowedGroups(), getRules());
+        return Objects.hash(getAccount(), getScopes(), getAllowedContracts(), getAllowedGroups(), getRules(),
+                getInvocation(), getVerification());
     }
 
     @Override
