@@ -2,6 +2,7 @@ package io.neow3j.utils;
 
 import io.neow3j.protocol.Neow3j;
 import io.neow3j.protocol.core.Response.Error;
+import io.neow3j.protocol.core.RpcErrorCode;
 import io.neow3j.protocol.core.response.ContractState;
 import io.neow3j.protocol.core.response.NeoGetContractState;
 import io.neow3j.protocol.core.response.NeoGetNep17Balances.Nep17Balance;
@@ -37,8 +38,6 @@ public class Await {
     private final static int MAX_WAIT_TIME_SECONDS = 60;
 
     private static final int LEGACY_NOT_FOUND = -100;
-
-    private static final int UNKNOWN_CONTRACT = -102;
 
     private static final Duration TRANSACTION_POLL_INTERVAL = Duration.ofMillis(100);
 
@@ -187,7 +186,7 @@ public class Await {
         return () -> {
             NeoGetContractState response = neow3j.getContractState(contractHash).send();
             Error error = response.getError();
-            if (error != null && (error.getCode() == UNKNOWN_CONTRACT
+            if (error != null && (error.getErrorCode() == RpcErrorCode.UNKNOWN_CONTRACT
                     || (error.getCode() == LEGACY_NOT_FOUND && "Unknown contract".equals(error.getMessage())))) {
                 return false;
             }
