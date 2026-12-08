@@ -142,6 +142,21 @@ public class CompilerExceptionsTest {
     }
 
     @Test
+    public void testAddInstructionsFromAnnotationWithOperandPrefixOnOpcodeWithoutPrefix() throws IOException {
+        ClassNode asmClass = AsmHelper.getAsmClass(
+                InstructionAnnotationWithOperandPrefixOnOpcodeWithoutPrefix.class.getName(),
+                CompilerTest.class.getClassLoader());
+
+        MethodNode method = asmClass.methods.get(1);
+        NeoMethod neoMethod = new NeoMethod(method, asmClass);
+
+        CompilerException thrown =
+                assertThrows(CompilerException.class, () -> Compiler.processInstructionAnnotations(method, neoMethod));
+        assertThat(thrown.getMessage(), stringContainsInOrder(
+                asList("01", OpCode.PUSHINT8.name(), "doesn't take an operand prefix")));
+    }
+
+    @Test
     public void testNonPublicMethodsMarkedWithSafeAnnotation() {
         CompilerException thrown = assertThrows(CompilerException.class,
                 () -> new Compiler().compile(PrivateMethodMarkedAsSafe.class.getName()));
@@ -365,6 +380,11 @@ public class CompilerExceptionsTest {
 
     static class InstructionAnnotationWithOpcodeThatDoesntTakeAnOperand {
         @Instruction(opcode = io.neow3j.devpack.constants.OpCode.ASSERT, operand = {0x11, 0x22})
+        public static native void annotatedMethod();
+    }
+
+    static class InstructionAnnotationWithOperandPrefixOnOpcodeWithoutPrefix {
+        @Instruction(opcode = io.neow3j.devpack.constants.OpCode.PUSHINT8, operandPrefix = {0x01}, operand = {0x05})
         public static native void annotatedMethod();
     }
 
