@@ -23,7 +23,7 @@ ext {
 }
 
 group 'io.neow3j'
-version '3.25.1'
+version '3.25.2'
 if (project.hasProperty('snapshot')) {
     version = version + '-SNAPSHOT'
 }
