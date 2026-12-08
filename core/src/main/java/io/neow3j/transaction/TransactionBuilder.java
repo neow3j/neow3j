@@ -455,6 +455,8 @@ public class TransactionBuilder {
     // `getnetworkfee` RPC method. Signers that are contracts do not need a verification script. Instead, their
     // `verify` method will be consulted by the Neo node. The static method createContractWitness is used to
     // instantiate a witness with the parameters for the verify method in its invocation script.
+    // Account signers use their actual verification script if known, because some nodes (e.g., neo-go) check that it
+    // matches the signer's script hash. A fake script of the same shape is only used for hash-only signers.
     private long calcNetworkFee() throws IOException {
         Transaction tx = new Transaction(neow3j, version, nonce, validUntilBlock, signers, 0, 0, attributes, script,
                 new ArrayList<>());
@@ -463,13 +465,18 @@ public class TransactionBuilder {
                 ContractSigner contractSigner = (ContractSigner) signer;
                 tx.addWitness(createContractWitness(contractSigner.getVerifyParameters()));
             } else {
-                Account a = ((AccountSigner) signer).getAccount();
+                AccountSigner accountSigner = (AccountSigner) signer;
+                Account a = accountSigner.getAccount();
                 VerificationScript verificationScript;
-                if (a.isMultiSig()) {
+                if (accountSigner.hasVerificationScript()) {
+                    verificationScript = a.getVerificationScript();
+                } else if (a.isMultiSig()) {
+                    // A hash-only multi-sig account: a fake script is sized by its signing threshold and participant
+                    // count. Nodes that check the script against the signer's hash (e.g., neo-go) reject it.
                     verificationScript = createFakeMultiSigVerificationScript(a);
                 } else {
-                    // A hash-only account is assumed to be a standard single-sig address. Multi-sig accounts are
-                    // identified by their signing threshold and participant count.
+                    // A hash-only account without multi-sig dimensions is assumed to be a standard single-sig
+                    // address. Nodes that check the script against the signer's hash (e.g., neo-go) reject it.
                     verificationScript = createFakeSingleSigVerificationScript();
                 }
                 tx.addWitness(new Witness(new byte[]{}, verificationScript.getScript()));

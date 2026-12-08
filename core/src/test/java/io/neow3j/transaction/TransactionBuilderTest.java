@@ -2,11 +2,13 @@ package io.neow3j.transaction;
 
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import io.neow3j.constants.NeoConstants;
 import io.neow3j.crypto.Base64;
 import io.neow3j.crypto.ECKeyPair;
 import io.neow3j.crypto.ECKeyPair.ECPublicKey;
 import io.neow3j.protocol.Neow3j;
+import io.neow3j.protocol.ObjectMapperFactory;
 import io.neow3j.protocol.core.response.InvocationResult;
 import io.neow3j.protocol.core.response.NeoApplicationLog;
 import io.neow3j.protocol.core.response.NeoBlock;
@@ -42,6 +44,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 import static io.neow3j.test.TestProperties.committeeAccountAddress;
 import static io.neow3j.test.TestProperties.defaultAccountAddress;
@@ -606,6 +611,32 @@ public class TransactionBuilderTest {
         assertThat(signer.getAccount().getNrOfParticipants(), is(3));
         assertThat(tx.getSigners(), hasSize(1));
         assertThat(tx.getNetworkFee(), is(1230610L));
+    }
+
+    @Test
+    public void calcNetworkFeeUsesActualVerificationScripts() throws Throwable {
+        setUpWireMockForCall("invokescript", "invokescript_symbol_neo.json");
+        setUpWireMockForCall("calculatenetworkfee", "calculatenetworkfee.json");
+
+        Account multiSig = createMultiSigAccount(asList(Account.create().getECKeyPair().getPublicKey(),
+                Account.create().getECKeyPair().getPublicKey()), 1);
+        new TransactionBuilder(neow)
+                .script(SCRIPT_INVOKEFUNCTION_NEO_SYMBOL_BYTEARRAY)
+                .signers(calledByEntry(account1), none(multiSig), none(Account.create().getScriptHash()))
+                .validUntilBlock(1000)
+                .getUnsignedTransaction();
+
+        List<LoggedRequest> requests = wireMockExtension.findAll(
+                postRequestedFor(urlEqualTo("/")).withRequestBody(containing("calculatenetworkfee")));
+        assertThat(requests, hasSize(1));
+        String txBase64 = ObjectMapperFactory.getObjectMapper().readTree(requests.get(0).getBodyAsString())
+                .get("params").get(0).asText();
+        String txHex = toHexStringNoPrefix(Base64.decode(txBase64));
+
+        assertThat(txHex, containsString(toHexStringNoPrefix(account1.getVerificationScript().getScript())));
+        assertThat(txHex, containsString(toHexStringNoPrefix(multiSig.getVerificationScript().getScript())));
+        // The hash-only signer still falls back to a fake single-sig script.
+        assertThat(txHex, containsString("02ec143f00b88524caf36a0121c2de09eef0519ddbe1c710a00f0e2663201ee4c0"));
     }
 
     @Test
