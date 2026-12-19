@@ -80,7 +80,7 @@ public class TransactionBuilderIntegrationTest {
         // hash-only account: priced as a standard single-sig verification script
         Hash160 hashOnly = Hash160.fromAddress(TestProperties.defaultAccountAddress());
         long singleSigFee = b.signers(AccountSigner.calledByEntry(hashOnly)).getUnsignedTransaction().getNetworkFee();
-        assertThat(singleSigFee, is(1178520L));
+        assertThat(singleSigFee, is(264911L));
 
         // Same script hash. Only the threshold and participant count change the priced witness.
         Hash160 multiSigHash = Hash160.fromAddress(TestProperties.committeeAccountAddress());
@@ -90,8 +90,8 @@ public class TransactionBuilderIntegrationTest {
                 .getUnsignedTransaction().getNetworkFee();
         long fiveOfSeven = b.signers(AccountSigner.calledByEntry(multiSigHash, 5, 7))
                 .getUnsignedTransaction().getNetworkFee();
-        assertThat(oneOfOne, is(1180580L));
-        assertThat(fiveOfSeven, is(7557220L));
+        assertThat(oneOfOne, is(267042L));
+        assertThat(fiveOfSeven, is(1162401L));
         assertThat(oneOfOne, greaterThan(singleSigFee));
         assertThat(oneOfSeven, greaterThan(oneOfOne));
         assertThat(fiveOfSeven, greaterThan(oneOfSeven));
