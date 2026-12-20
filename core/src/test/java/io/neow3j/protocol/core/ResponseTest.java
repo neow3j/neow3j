@@ -32,6 +32,7 @@ import io.neow3j.protocol.core.response.NeoExpressGetPopulatedBlocks;
 import io.neow3j.protocol.core.response.NeoExpressListContracts;
 import io.neow3j.protocol.core.response.NeoExpressListOracleRequests;
 import io.neow3j.protocol.core.response.NeoExpressShutdown;
+import io.neow3j.protocol.core.response.NeoFindStorage;
 import io.neow3j.protocol.core.response.NeoFindStates;
 import io.neow3j.protocol.core.response.NeoGetApplicationLog;
 import io.neow3j.protocol.core.response.NeoGetBlock;
@@ -1498,6 +1499,106 @@ public class ResponseTest extends ResponseTester {
         NeoGetStorage getStorage = deserialiseResponse(NeoGetStorage.class);
         assertThat(getStorage.getStorage(), is(notNullValue()));
         assertThat(getStorage.getStorage(), is("4c696e"));
+    }
+
+    // Neo 3.11 and later, NeoGo 0.124.0 and later: "next" is the base64-encoded key of the last entry.
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testFindStorage_keyCursor() {
+        buildResponse(
+                "{\n" +
+                        "  \"jsonrpc\": \"2.0\",\n" +
+                        "  \"id\": 1,\n" +
+                        "  \"result\": {\n" +
+                        "    \"truncated\": true,\n" +
+                        "    \"next\": \"FAAai3EYY8+KjR1JepdoWSXZvFsQ\",\n" +
+                        "    \"results\": [\n" +
+                        "      {\"key\": \"Cw==\", \"value\": \"jHc2waQgGw==\"},\n" +
+                        "      {\"key\": \"FAAai3EYY8+KjR1JepdoWSXZvFsQ\", \"value\": \"QQEhAQE=\"}\n" +
+                        "    ]\n" +
+                        "  }\n" +
+                        "}"
+        );
+
+        NeoFindStorage.FoundStorage foundStorage = deserialiseResponse(NeoFindStorage.class).getFoundStorage();
+        assertTrue(foundStorage.isTruncated());
+        assertThat(foundStorage.getNextKeyHex(), is("0x14001a8b711863cf8a8d1d497a97685925d9bc5b10"));
+        assertNull(foundStorage.getNext());
+        List<ContractStorageEntry> entries = foundStorage.getStorageEntries();
+        assertThat(entries, hasSize(2));
+        assertThat(entries.get(0).getKeyHex(), is("0x0b"));
+        assertThat(entries.get(1).getKeyHex(), is(foundStorage.getNextKeyHex()));
+    }
+
+    // Neo up to 3.10.2, NeoGo up to 0.123.0: "next" is the index to continue from.
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testFindStorage_indexCursor() {
+        buildResponse(
+                "{\n" +
+                        "  \"jsonrpc\": \"2.0\",\n" +
+                        "  \"id\": 1,\n" +
+                        "  \"result\": {\n" +
+                        "    \"truncated\": false,\n" +
+                        "    \"next\": 1,\n" +
+                        "    \"results\": [\n" +
+                        "      {\"key\": \"Cw==\", \"value\": \"jHc2waQgGw==\"}\n" +
+                        "    ]\n" +
+                        "  }\n" +
+                        "}"
+        );
+
+        NeoFindStorage.FoundStorage foundStorage = deserialiseResponse(NeoFindStorage.class).getFoundStorage();
+        assertFalse(foundStorage.isTruncated());
+        assertThat(foundStorage.getNext(), is(BigInteger.ONE));
+        assertNull(foundStorage.getNextKeyHex());
+        assertThat(foundStorage.getStorageEntries(), hasSize(1));
+    }
+
+    // A base64 key can consist of digits only. It is still a key, not an index.
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testFindStorage_keyCursor_digitsOnly() {
+        buildResponse(
+                "{\n" +
+                        "  \"jsonrpc\": \"2.0\",\n" +
+                        "  \"id\": 1,\n" +
+                        "  \"result\": {\n" +
+                        "    \"truncated\": false,\n" +
+                        "    \"next\": \"1234\",\n" +
+                        "    \"results\": [\n" +
+                        "      {\"key\": \"1234\", \"value\": \"AQ==\"}\n" +
+                        "    ]\n" +
+                        "  }\n" +
+                        "}"
+        );
+
+        NeoFindStorage.FoundStorage foundStorage = deserialiseResponse(NeoFindStorage.class).getFoundStorage();
+        assertThat(foundStorage.getNextKeyHex(), is("0xd76df8"));
+        assertNull(foundStorage.getNext());
+    }
+
+    // Nodes with the key cursor return an empty string if no entries were found.
+    @Test
+    @SuppressWarnings("deprecation")
+    public void testFindStorage_noResults() {
+        buildResponse(
+                "{\n" +
+                        "  \"jsonrpc\": \"2.0\",\n" +
+                        "  \"id\": 1,\n" +
+                        "  \"result\": {\n" +
+                        "    \"truncated\": false,\n" +
+                        "    \"next\": \"\",\n" +
+                        "    \"results\": []\n" +
+                        "  }\n" +
+                        "}"
+        );
+
+        NeoFindStorage.FoundStorage foundStorage = deserialiseResponse(NeoFindStorage.class).getFoundStorage();
+        assertFalse(foundStorage.isTruncated());
+        assertNull(foundStorage.getNextKeyHex());
+        assertNull(foundStorage.getNext());
+        assertThat(foundStorage.getStorageEntries(), hasSize(0));
     }
 
     @Test
