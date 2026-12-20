@@ -101,7 +101,12 @@ public enum InteropService {
      *
      * @return the price.
      * @throws UnsupportedOperationException if the {@code InteropServiceCode} does not have a fixed price.
+     * @deprecated Since 3.25.2, without replacement. Since the Huyao hard fork (Neo 3.11), a node prices interop
+     * services differently and partly based on their arguments, so this value no longer reflects the cost. Get the
+     * cost of a script from the node with {@code invokescript} or {@code calculatenetworkfee}. Scheduled for
+     * removal in 3.26.0.
      */
+    @Deprecated
     public long getPrice() {
         if (price == 0) {
             throw new UnsupportedOperationException(
