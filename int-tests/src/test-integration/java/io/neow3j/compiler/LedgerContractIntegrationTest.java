@@ -288,9 +288,9 @@ public class LedgerContractIntegrationTest {
     @Test
     public void getTransactionVMState() throws IOException {
         NeoInvokeFunction response = ct.callInvokeFunction(testName, hash256(ct.getDeployTxHash()));
-        assertThat(response.getInvocationResult().getStack().get(0).getInteger().intValue(),
-                is(NeoVMStateType.NONE.intValue()));
-        // None, because the deploy tx is no longer traceable on the LedgerContract (due to maxTraceableBlocks).
+        BigInteger returnedBigInt = response.getInvocationResult().getFirstStackItem().getInteger();
+        assertThat(NeoVMStateType.fromIntValue(returnedBigInt.intValue()), is(NeoVMStateType.HALT));
+        // The LedgerContract persists the final VM state of a transaction since the Huyao hard fork.
     }
 
     @Test
