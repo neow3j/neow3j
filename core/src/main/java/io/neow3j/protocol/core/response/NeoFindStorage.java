@@ -66,8 +66,9 @@ public class NeoFindStorage extends Response<NeoFindStorage.FoundStorage> {
          * <p>
          * Only nodes that page by storage key return it (Neo 3.11 and later, NeoGo 0.124.0 and later).
          * <p>
-         * Use {@link #isTruncated()} to decide whether there are more entries. If a start key was given and no
-         * entries follow it, a Neo node returns that start key again, while a NeoGo node returns no key.
+         * Only use the key if {@link #isTruncated()} is true. If a start key was given and no entries follow it,
+         * the value depends on the node: a Neo node returns that start key again, while a NeoGo node returns it
+         * without the prefix, which is not a valid start key.
          *
          * @return the key as hexadecimal, or {@code null} if the node returned an index or no key.
          */
