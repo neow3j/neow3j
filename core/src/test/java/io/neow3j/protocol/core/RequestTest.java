@@ -288,6 +288,7 @@ public class RequestTest extends RequestTester {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     public void testFindStorage_withStartIndex() throws Exception {
         neow3j.findStorage(new Hash160("1b468f207a5c5c3ee94e41b4cc606e921b33d160"), "c3", BigInteger.valueOf(2)).send();
 
@@ -296,6 +297,31 @@ public class RequestTest extends RequestTester {
                 " \"jsonrpc\": \"2.0\",\n" +
                 " \"method\": \"findstorage\",\n" +
                 " \"params\":[\"1b468f207a5c5c3ee94e41b4cc606e921b33d160\", \"" + prefixBase64 + "\", 2],\n" +
+                " \"id\": 1\n" +
+                "}");
+    }
+
+    @Test
+    public void testFindStorage_withStartKey() throws Exception {
+        neow3j.findStorage(new Hash160("1b468f207a5c5c3ee94e41b4cc606e921b33d160"), "c3", "c3a1b2").send();
+
+        // The prefix and the start key are sent base64-encoded.
+        verifyResult("{\n" +
+                " \"jsonrpc\": \"2.0\",\n" +
+                " \"method\": \"findstorage\",\n" +
+                " \"params\":[\"1b468f207a5c5c3ee94e41b4cc606e921b33d160\", \"ww==\", \"w6Gy\"],\n" +
+                " \"id\": 1\n" +
+                "}");
+    }
+
+    @Test
+    public void testFindStorage_withStartKey_hexPrefix() throws Exception {
+        neow3j.findStorage(new Hash160("1b468f207a5c5c3ee94e41b4cc606e921b33d160"), "c3", "0xc3a1b2").send();
+
+        verifyResult("{\n" +
+                " \"jsonrpc\": \"2.0\",\n" +
+                " \"method\": \"findstorage\",\n" +
+                " \"params\":[\"1b468f207a5c5c3ee94e41b4cc606e921b33d160\", \"ww==\", \"w6Gy\"],\n" +
                 " \"id\": 1\n" +
                 "}");
     }
@@ -314,6 +340,7 @@ public class RequestTest extends RequestTester {
     }
 
     @Test
+    @SuppressWarnings("deprecation")
     public void testFindStorage_withId_withStartIndex() throws Exception {
         neow3j.findStorage(BigInteger.valueOf(-1), "0b", BigInteger.valueOf(10)).send();
 
@@ -322,6 +349,18 @@ public class RequestTest extends RequestTester {
                 " \"jsonrpc\": \"2.0\",\n" +
                 " \"method\": \"findstorage\",\n" +
                 " \"params\":[-1, \"" + prefixBase64 + "\", 10],\n" +
+                " \"id\": 1\n" +
+                "}");
+    }
+
+    @Test
+    public void testFindStorage_withId_withStartKey() throws Exception {
+        neow3j.findStorage(BigInteger.valueOf(-1), "0b", "0b01").send();
+
+        verifyResult("{\n" +
+                " \"jsonrpc\": \"2.0\",\n" +
+                " \"method\": \"findstorage\",\n" +
+                " \"params\":[-1, \"Cw==\", \"CwE=\"],\n" +
                 " \"id\": 1\n" +
                 "}");
     }

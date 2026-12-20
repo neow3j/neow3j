@@ -123,11 +123,17 @@ public interface Neo {
 
     Request<?, NeoFindStorage> findStorage(BigInteger contractId, String prefixHex);
 
+    @Deprecated
     Request<?, NeoFindStorage> findStorage(BigInteger contractId, String prefixHex, BigInteger startIndex);
+
+    Request<?, NeoFindStorage> findStorage(BigInteger contractId, String prefixHex, String startKeyHex);
 
     Request<?, NeoFindStorage> findStorage(Hash160 contractHash, String prefixHex);
 
+    @Deprecated
     Request<?, NeoFindStorage> findStorage(Hash160 contractHash, String prefixHex, BigInteger startIndex);
+
+    Request<?, NeoFindStorage> findStorage(Hash160 contractHash, String prefixHex, String startKeyHex);
 
     Request<?, NeoGetTransactionHeight> getTransactionHeight(Hash256 txHash);
 

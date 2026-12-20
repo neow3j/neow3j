@@ -666,7 +666,6 @@ public class Neow3jReadOnlyIntegrationTest {
     }
 
     @Test
-    @Disabled("See: https://github.com/neow3j/neow3j/issues/1212")
     public void testFindStorage() throws IOException {
         NeoFindStorage.FoundStorage foundStorageActual = getNeow3j()
                 .findStorage(GAS_HASH, "")
@@ -674,33 +673,38 @@ public class Neow3jReadOnlyIntegrationTest {
                 .getFoundStorage();
 
         assertFalse(foundStorageActual.isTruncated());
-        assertThat(foundStorageActual.getNext(), is(BigInteger.valueOf(4)));
         List<ContractStorageEntry> storageEntries = foundStorageActual.getStorageEntries();
         assertThat(storageEntries, hasSize(4));
         assertThat(storageEntries.get(3).getKeyHex(), is("0x147f65d434362708b255f0e06856bdcb5ce99d8505"));
         // value changes based on blockchain progress, hence only comparing the start of the value
         assertThat(storageEntries.get(3).getValueHex(), containsString("0x41012107"));
+        // The node returns the key of the last entry as the cursor for the next page.
+        assertThat(foundStorageActual.getNextKeyHex(), is(storageEntries.get(3).getKeyHex()));
     }
 
     @Test
-    @Disabled("See: https://github.com/neow3j/neow3j/issues/1212")
-    public void testFindStorage_withStartIndex() throws IOException {
+    public void testFindStorage_withStartKey() throws IOException {
+        List<ContractStorageEntry> allEntries = getNeow3j()
+                .findStorage(GAS_HASH, "")
+                .send()
+                .getFoundStorage()
+                .getStorageEntries();
+
         NeoFindStorage.FoundStorage foundStorageActual = getNeow3j()
-                .findStorage(GAS_HASH, "", BigInteger.ZERO)
+                .findStorage(GAS_HASH, "", allEntries.get(0).getKeyHex())
                 .send()
                 .getFoundStorage();
 
         assertFalse(foundStorageActual.isTruncated());
-        assertThat(foundStorageActual.getNext(), is(BigInteger.valueOf(4)));
+        // The start key is exclusive.
         List<ContractStorageEntry> storageEntries = foundStorageActual.getStorageEntries();
-        assertThat(storageEntries, hasSize(4));
-        assertThat(storageEntries.get(3).getKeyHex(), is("0x147f65d434362708b255f0e06856bdcb5ce99d8505"));
-        // value changes based on blockchain progress, hence only comparing the start of the value
-        assertThat(storageEntries.get(3).getValueHex(), containsString("0x41012107"));
+        assertThat(storageEntries, hasSize(3));
+        assertThat(storageEntries.get(0).getKeyHex(), is(allEntries.get(1).getKeyHex()));
+        assertThat(storageEntries.get(2).getKeyHex(), is("0x147f65d434362708b255f0e06856bdcb5ce99d8505"));
+        assertThat(foundStorageActual.getNextKeyHex(), is(storageEntries.get(2).getKeyHex()));
     }
 
     @Test
-    @Disabled("See: https://github.com/neow3j/neow3j/issues/1212")
     public void testFindStorage_contractId() throws IOException {
         NeoFindStorage.FoundStorage foundStorageActual = getNeow3j()
                 .findStorage(BigInteger.valueOf(-6), "14")
@@ -708,29 +712,35 @@ public class Neow3jReadOnlyIntegrationTest {
                 .getFoundStorage();
 
         assertFalse(foundStorageActual.isTruncated());
-        assertThat(foundStorageActual.getNext(), is(BigInteger.valueOf(3)));
         List<ContractStorageEntry> storageEntries = foundStorageActual.getStorageEntries();
         assertThat(storageEntries, hasSize(3));
         assertThat(storageEntries.get(2).getKeyHex(), is("0x147f65d434362708b255f0e06856bdcb5ce99d8505"));
         // value changes based on blockchain progress, hence only comparing the start of the value
         assertThat(storageEntries.get(2).getValueHex(), containsString("0x41012107"));
+        assertThat(foundStorageActual.getNextKeyHex(), is(storageEntries.get(2).getKeyHex()));
     }
 
     @Test
-    @Disabled("See: https://github.com/neow3j/neow3j/issues/1212")
-    public void testFindStorage_contractId_withStartIndex() throws IOException {
+    public void testFindStorage_contractId_withStartKey() throws IOException {
+        List<ContractStorageEntry> allEntries = getNeow3j()
+                .findStorage(BigInteger.valueOf(-6), "14")
+                .send()
+                .getFoundStorage()
+                .getStorageEntries();
+
         NeoFindStorage.FoundStorage foundStorageActual = getNeow3j()
-                .findStorage(BigInteger.valueOf(-6), "14", BigInteger.ONE)
+                .findStorage(BigInteger.valueOf(-6), "14", allEntries.get(0).getKeyHex())
                 .send()
                 .getFoundStorage();
 
         assertFalse(foundStorageActual.isTruncated());
-        assertThat(foundStorageActual.getNext(), is(BigInteger.valueOf(3)));
+        // The start key is exclusive.
         List<ContractStorageEntry> storageEntries = foundStorageActual.getStorageEntries();
         assertThat(storageEntries, hasSize(2));
         assertThat(storageEntries.get(1).getKeyHex(), is("0x147f65d434362708b255f0e06856bdcb5ce99d8505"));
         // value changes based on blockchain progress, hence only comparing the start of the value
         assertThat(storageEntries.get(1).getValueHex(), containsString("0x41012107"));
+        assertThat(foundStorageActual.getNextKeyHex(), is(storageEntries.get(1).getKeyHex()));
     }
 
     @Test

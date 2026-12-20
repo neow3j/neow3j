@@ -471,11 +471,11 @@ public class JsonRpc2_0Neow3j extends Neow3j {
     }
 
     /**
-     * Finds storage entries of a contract based on the prefix and with a start index of 0.
+     * Finds storage entries of a contract based on the prefix, starting at the first entry.
      * <p>
      * The result might be truncated. You can check this with {@link NeoFindStorage.FoundStorage#isTruncated()}. If
-     * it is you can use the value {@link NeoFindStorage.FoundStorage#getNext()} as starting index and perform
-     * another request with {@link Neow3j#findStorage(Hash160, String, BigInteger)} to find further values.
+     * it is, use the value of {@link NeoFindStorage.FoundStorage#getNextKeyHex()} as start key and perform another
+     * request with {@link Neow3j#findStorage(Hash160, String, String)} to find further values.
      *
      * @param contractHash    the contract hash.
      * @param prefixHexString the prefix to filter the storage entries.
@@ -493,6 +493,9 @@ public class JsonRpc2_0Neow3j extends Neow3j {
     /**
      * Finds storage entries of a contract based on the prefix and a start index.
      * <p>
+     * Only works with nodes that page by index (Neo up to 3.10.2, NeoGo up to 0.123.0). Later versions page by
+     * storage key and reject a start index.
+     * <p>
      * The result might be truncated. You can check this with {@link NeoFindStorage.FoundStorage#isTruncated()}. If
      * it is you can use the value {@link NeoFindStorage.FoundStorage#getNext()} as starting index to perform another
      * request to find further values.
@@ -501,7 +504,9 @@ public class JsonRpc2_0Neow3j extends Neow3j {
      * @param prefixHexString the prefix to filter the storage entries.
      * @param startIndex      the start index.
      * @return the request object.
+     * @deprecated Since 3.25.2, use {@link #findStorage(Hash160, String, String)}. Scheduled for removal in 3.26.0.
      */
+    @Deprecated
     @Override
     public Request<?, NeoFindStorage> findStorage(Hash160 contractHash, String prefixHexString, BigInteger startIndex) {
         return new Request<>(
@@ -512,11 +517,37 @@ public class JsonRpc2_0Neow3j extends Neow3j {
     }
 
     /**
-     * Finds storage entries of a contract based on the prefix and with a start index of 0.
+     * Finds storage entries of a contract based on the prefix, starting after the given storage key.
+     * <p>
+     * Only works with nodes that page by storage key (Neo 3.11 and later, NeoGo 0.124.0 and later). Earlier
+     * versions page by index, see {@link #findStorage(Hash160, String, BigInteger)}.
      * <p>
      * The result might be truncated. You can check this with {@link NeoFindStorage.FoundStorage#isTruncated()}. If
-     * it is you can use the value {@link NeoFindStorage.FoundStorage#getNext()} as starting index and perform
-     * another request with {@link JsonRpc2_0Neow3j#findStorage(BigInteger, String, BigInteger)} to find further values.
+     * it is, use the value of {@link NeoFindStorage.FoundStorage#getNextKeyHex()} as start key to perform another
+     * request to find further values.
+     *
+     * @param contractHash      the contract hash.
+     * @param prefixHexString   the prefix to filter the storage entries.
+     * @param startKeyHexString the storage key to start after as a hexadecimal string. It must start with the prefix
+     *                          and is itself not part of the result.
+     * @return the request object.
+     */
+    @Override
+    public Request<?, NeoFindStorage> findStorage(Hash160 contractHash, String prefixHexString,
+            String startKeyHexString) {
+        return new Request<>(
+                "findstorage",
+                asList(contractHash, Base64.encode(prefixHexString), Base64.encode(startKeyHexString)),
+                neow3jService,
+                NeoFindStorage.class);
+    }
+
+    /**
+     * Finds storage entries of a contract based on the prefix, starting at the first entry.
+     * <p>
+     * The result might be truncated. You can check this with {@link NeoFindStorage.FoundStorage#isTruncated()}. If
+     * it is, use the value of {@link NeoFindStorage.FoundStorage#getNextKeyHex()} as start key and perform another
+     * request with {@link JsonRpc2_0Neow3j#findStorage(BigInteger, String, String)} to find further values.
      *
      * @param contractId      the contract id.
      * @param prefixHexString the prefix to filter the storage entries.
@@ -534,6 +565,9 @@ public class JsonRpc2_0Neow3j extends Neow3j {
     /**
      * Finds storage entries of a contract based on the prefix and a start index.
      * <p>
+     * Only works with nodes that page by index (Neo up to 3.10.2, NeoGo up to 0.123.0). Later versions page by
+     * storage key and reject a start index.
+     * <p>
      * The result might be truncated. You can check this with {@link NeoFindStorage.FoundStorage#isTruncated()}. If
      * it is you can use the value {@link NeoFindStorage.FoundStorage#getNext()} as start index to perform another
      * request to find further values.
@@ -542,13 +576,41 @@ public class JsonRpc2_0Neow3j extends Neow3j {
      * @param prefixHexString the prefix to filter the storage entries.
      * @param startIndex      the start index.
      * @return the request object.
+     * @deprecated Since 3.25.2, use {@link #findStorage(BigInteger, String, String)}. Scheduled for removal in 3.26.0.
      */
+    @Deprecated
     @Override
     public Request<?, NeoFindStorage> findStorage(BigInteger contractId, String prefixHexString,
             BigInteger startIndex) {
         return new Request<>(
                 "findstorage",
                 asList(contractId, Base64.encode(prefixHexString), startIndex),
+                neow3jService,
+                NeoFindStorage.class);
+    }
+
+    /**
+     * Finds storage entries of a contract based on the prefix, starting after the given storage key.
+     * <p>
+     * Only works with nodes that page by storage key (Neo 3.11 and later, NeoGo 0.124.0 and later). Earlier
+     * versions page by index, see {@link #findStorage(BigInteger, String, BigInteger)}.
+     * <p>
+     * The result might be truncated. You can check this with {@link NeoFindStorage.FoundStorage#isTruncated()}. If
+     * it is, use the value of {@link NeoFindStorage.FoundStorage#getNextKeyHex()} as start key to perform another
+     * request to find further values.
+     *
+     * @param contractId        the contract id.
+     * @param prefixHexString   the prefix to filter the storage entries.
+     * @param startKeyHexString the storage key to start after as a hexadecimal string. It must start with the prefix
+     *                          and is itself not part of the result.
+     * @return the request object.
+     */
+    @Override
+    public Request<?, NeoFindStorage> findStorage(BigInteger contractId, String prefixHexString,
+            String startKeyHexString) {
+        return new Request<>(
+                "findstorage",
+                asList(contractId, Base64.encode(prefixHexString), Base64.encode(startKeyHexString)),
                 neow3jService,
                 NeoFindStorage.class);
     }
