@@ -65,8 +65,11 @@ public class NeoFindStorage extends Response<NeoFindStorage.FoundStorage> {
          * entry. Pass it as the start key in the next {@code findStorage} request.
          * <p>
          * Only nodes that page by storage key return it (Neo 3.11 and later, NeoGo 0.124.0 and later).
+         * <p>
+         * Use {@link #isTruncated()} to decide whether there are more entries. If a start key was given and no
+         * entries follow it, a Neo node returns that start key again, while a NeoGo node returns no key.
          *
-         * @return the key as hexadecimal, or {@code null} if no entries were found or the node returned an index.
+         * @return the key as hexadecimal, or {@code null} if the node returned an index or no key.
          */
         public String getNextKeyHex() {
             if (next == null || !next.isTextual() || next.asText().isEmpty()) {
