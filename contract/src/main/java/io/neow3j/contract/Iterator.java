@@ -62,6 +62,10 @@ public class Iterator<T> {
      * The maximum {@code count} value that can be used for traversing an iterator depends on the configuration of the
      * Neo node. Make sure, it's less than or equal to the Neo node's configured value. Otherwise, traversing this
      * iterator will fail.
+     * <p>
+     * The session of an iterator is only available for a limited time. Since Neo 3.11, a Neo node expires a session
+     * a fixed time after it was created ({@code SessionExpirationTime} in the node's RpcServer configuration, 60
+     * seconds by default). Traversing the iterator no longer extends that time.
      *
      * @param count the number of items per traverse request.
      * @return the list of the next {@code count} items of this iterator.

@@ -875,6 +875,10 @@ public class JsonRpc2_0Neow3j extends Neow3j {
      * By sending the same request multiple times, the iterator advances and returns the remaining results. For
      * example, in case there are more than {@code count} items, sending the same request multiple times allows to
      * retrive all stack items in the iterator.
+     * <p>
+     * The session of an iterator is only available for a limited time. Since Neo 3.11, a Neo node expires a session
+     * a fixed time after it was created ({@code SessionExpirationTime} in the node's RpcServer configuration, 60
+     * seconds by default). Traversing the iterator no longer extends that time.
      *
      * @param sessionId  the session id.
      * @param iteratorId the iterator id.
