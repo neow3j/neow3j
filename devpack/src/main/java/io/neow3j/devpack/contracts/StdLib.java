@@ -320,9 +320,9 @@ public class StdLib extends ContractInterface {
     /**
      * Returns the number of characters of the string.
      * <p>
-     * Since the Huyao hard fork (Neo 3.11), this is the number of Unicode code points. It returns 1 for "a", "ã" and
-     * "🦆", but more than 1 for a character that is made up of several code points, e.g., a letter followed by a
-     * combining accent or a flag emoji. Before Huyao, such a character counted as 1.
+     * Since the Huyao hard fork (Neo 3.11), this is the number of Unicode code points. It returns 1 for "a", "ã" (as
+     * a single code point) and "🦆", but more than 1 for a character that is made up of several code points, e.g.,
+     * a letter followed by a combining accent or a flag emoji. Before Huyao, such a character counted as 1.
      * <p>
      * This length will be different from the length returned by {@link String#length()} if the string does
      * contain non-ASCII characters. On the NeoVM, {@link String#length()} returns the byte length of the string. So,

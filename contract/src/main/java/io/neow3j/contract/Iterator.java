@@ -64,8 +64,10 @@ public class Iterator<T> {
      * iterator will fail.
      * <p>
      * The session of an iterator is only available for a limited time. Since Neo 3.11, a Neo node expires a session
-     * a fixed time after it was created ({@code SessionExpirationTime} in the node's RpcServer configuration, 60
-     * seconds by default). Traversing the iterator no longer extends that time.
+     * once it is older than {@code SessionExpirationTime} (RpcServer configuration, 60 seconds by default), at the
+     * latest after twice that time. Traversing the iterator no longer extends its lifetime. A node also limits the
+     * number of open sessions ({@code MaxSessions}, 100 by default) and refuses an invocation that would open
+     * another one while the limit is reached. So, terminate sessions that are no longer needed.
      *
      * @param count the number of items per traverse request.
      * @return the list of the next {@code count} items of this iterator.
