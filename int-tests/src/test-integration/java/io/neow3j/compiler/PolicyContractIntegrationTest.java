@@ -10,9 +10,11 @@ import io.neow3j.devpack.constants.NativeContract;
 import io.neow3j.devpack.contracts.PolicyContract;
 import io.neow3j.protocol.core.response.InvocationResult;
 import io.neow3j.protocol.core.response.NeoInvokeFunction;
+import io.neow3j.protocol.core.response.Notification;
 import io.neow3j.protocol.core.stackitem.StackItem;
 import io.neow3j.types.Hash256;
 import io.neow3j.types.NeoVMStateType;
+import io.neow3j.types.StackItemType;
 import io.neow3j.utils.Numeric;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -224,6 +226,45 @@ public class PolicyContractIntegrationTest {
     }
 
     @Test
+    public void getHardforkActivationHeight() throws IOException {
+        // The test network activates all hard forks up to Huyao at block 0.
+        NeoInvokeFunction response = ct.callInvokeFunction(testName, string("Huyao"));
+        assertThat(response.getInvocationResult().getFirstStackItem().getInteger(), is(BigInteger.ZERO));
+
+        response = ct.callInvokeFunction(testName, string("NotAHardfork"));
+        assertThat(response.getInvocationResult().getFirstStackItem().getType(), is(StackItemType.ANY));
+    }
+
+    @Test
+    public void activateHardforkAndGetActivationHeight() throws IOException {
+        int activationDelay = 100000;
+        ct.signWithCommitteeAccount();
+        NeoInvokeFunction response = ct.callInvokeFunction(testName, string("Iara"), integer(activationDelay));
+
+        InvocationResult result = response.getInvocationResult();
+        assertThat(result.getState(), is(NeoVMStateType.HALT));
+        // The activation height is the height of the block that includes the invocation plus the delay.
+        BigInteger activationHeight = result.getFirstStackItem().getInteger();
+        assertThat(activationHeight, greaterThan(BigInteger.valueOf(activationDelay)));
+
+        assertThat(result.getNotifications(), hasSize(1));
+        Notification notification = result.getNotifications().get(0);
+        assertThat(notification.getEventName(), is("HardforkActivationScheduled"));
+        assertThat(notification.getState().getList().get(0).getString(), is("Iara"));
+        assertThat(notification.getState().getList().get(1).getInteger(), is(activationHeight));
+    }
+
+    @Test
+    public void setAndGetTemporaryStorageMaxTTL() throws IOException {
+        ct.signWithCommitteeAccount();
+        NeoInvokeFunction response = ct.callInvokeFunction(testName, integer(86400000));
+
+        List<StackItem> res = response.getInvocationResult().getStack().get(0).getList();
+        assertThat(res.get(0).getInteger(), is(new BigInteger("31536000000"))); // Default value, 365 days
+        assertThat(res.get(1).getInteger(), is(BigInteger.valueOf(86400000))); // New value
+    }
+
+    @Test
     public void getHash() throws Throwable {
         NeoInvokeFunction response = ct.callInvokeFunction(testName);
         assertThat(response.getInvocationResult().getStack().get(0).getHexString(),
@@ -356,6 +397,23 @@ public class PolicyContractIntegrationTest {
             policyContract.setAttributeFee(AttributeType.OracleResponse, PolicyContract.maxAttributeFee);
             fees[2] = policyContract.getAttributeFee(AttributeType.OracleResponse);
             return fees;
+        }
+
+        public static Integer getHardforkActivationHeight(String hardfork) {
+            return policyContract.getHardforkActivationHeight(hardfork);
+        }
+
+        public static Integer activateHardforkAndGetActivationHeight(String hardfork, int activationDelay) {
+            policyContract.activateHardfork(hardfork, activationDelay);
+            return policyContract.getHardforkActivationHeight(hardfork);
+        }
+
+        public static int[] setAndGetTemporaryStorageMaxTTL(int newMaxTTL) {
+            int[] values = new int[2];
+            values[0] = policyContract.getTemporaryStorageMaxTTL();
+            policyContract.setTemporaryStorageMaxTTL(newMaxTTL);
+            values[1] = policyContract.getTemporaryStorageMaxTTL();
+            return values;
         }
 
     }

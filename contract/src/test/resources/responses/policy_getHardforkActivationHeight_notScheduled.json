@@ -1,0 +1,15 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "script": "DARJYXJhEcAfDBtnZXRIYXJkZm9ya0FjdGl2YXRpb25IZWlnaHQMFHvGgcCh9x1UNFe2i7qNX5/dTl7MQWJ9W1I=",
+    "state": "HALT",
+    "gasconsumed": "36119",
+    "exception": null,
+    "stack": [
+      {
+        "type": "Any"
+      }
+    ]
+  }
+}

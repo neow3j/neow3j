@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
 import static io.neow3j.types.ContractParameter.hash160;
 import static io.neow3j.types.ContractParameter.integer;
 import static io.neow3j.types.ContractParameter.string;
+import static io.neow3j.types.StackItemType.ANY;
+import static io.neow3j.types.StackItemType.INTEGER;
 import static java.util.Arrays.asList;
 
 /**
@@ -49,6 +51,10 @@ public class PolicyContract extends SmartContract {
     private static final String UNBLOCK_ACCOUNT = "unblockAccount";
     private static final String GET_BLOCKED_ACCOUNTS = "getBlockedAccounts";
     private static final String RECOVER_FUND = "recoverFund";
+    private static final String GET_HARDFORK_ACTIVATION_HEIGHT = "getHardforkActivationHeight";
+    private static final String ACTIVATE_HARDFORK = "activateHardfork";
+    private static final String GET_TEMPORARY_STORAGE_MAX_TTL = "getTemporaryStorageMaxTTL";
+    private static final String SET_TEMPORARY_STORAGE_MAX_TTL = "setTemporaryStorageMaxTTL";
 
     /**
      * Constructs a new {@link PolicyContract} that uses the given {@link Neow3j} instance for invocations.
@@ -455,6 +461,78 @@ public class PolicyContract extends SmartContract {
     public List<WhitelistFeeEntry> getWhitelistFeeContractsUnwrapped() throws IOException {
         return callFunctionAndUnwrapIterator(GET_WHITELIST_FEE_CONTRACT, asList(), DEFAULT_ITERATOR_COUNT)
                 .stream().map(WhitelistFeeEntry::fromStackItem).collect(Collectors.toList());
+    }
+
+    /**
+     * Gets the block height at which a hard fork becomes active.
+     * <p>
+     * The hard fork is identified by its name without the {@code HF_} prefix, e.g., {@code Huyao}. The name is
+     * case-sensitive.
+     * <p>
+     * This method is available since the Huyao hard fork (Neo 3.11).
+     *
+     * @param hardfork the name of the hard fork.
+     * @return the activation height, or {@code null} if the hard fork is unknown or not scheduled.
+     * @throws IOException if there was a problem fetching information from the Neo node.
+     */
+    public BigInteger getHardforkActivationHeight(String hardfork) throws IOException {
+        StackItem item = callFunctionReturningStackItem(GET_HARDFORK_ACTIVATION_HEIGHT, string(hardfork));
+        if (item.getType().equals(ANY)) {
+            return null;
+        }
+        return convertReturnValue(item, StackItem::getInteger, INTEGER);
+    }
+
+    /**
+     * Creates a transaction script to schedule the activation of a hard fork and initializes a
+     * {@link TransactionBuilder} based on this script.
+     * <p>
+     * The hard fork becomes active {@code activationDelay} blocks after the block that includes the transaction. If
+     * the hard fork is already scheduled but not yet active, it is rescheduled. On success, the contract fires the
+     * event {@code HardforkActivationScheduled} with the name of the hard fork and its activation height.
+     * <p>
+     * Only hard forks after Huyao can be activated this way, and only if the preceding hard fork is already
+     * scheduled. The hard fork is identified by its name without the {@code HF_} prefix, e.g., {@code Iara}. The name
+     * is case-sensitive.
+     * <p>
+     * Be careful with the name: a node that does not know the hard fork stops processing blocks when it executes
+     * this invocation with the committee's signature.
+     * <p>
+     * This method can only be successfully invoked by the committee, i.e., the transaction has to be signed by the
+     * committee members. It is available since the Huyao hard fork (Neo 3.11).
+     *
+     * @param hardfork        the name of the hard fork.
+     * @param activationDelay the number of blocks until the hard fork becomes active. Must be at least 1.
+     * @return a {@link TransactionBuilder}.
+     */
+    public TransactionBuilder activateHardfork(String hardfork, BigInteger activationDelay) {
+        return invokeFunction(ACTIVATE_HARDFORK, string(hardfork), integer(activationDelay));
+    }
+
+    /**
+     * Gets the maximum time to live that an entry in the native TemporaryStorage contract can have.
+     * <p>
+     * This method is available since the Huyao hard fork (Neo 3.11).
+     *
+     * @return the maximum time to live in milliseconds.
+     * @throws IOException if there was a problem fetching information from the Neo node.
+     */
+    public BigInteger getTemporaryStorageMaxTTL() throws IOException {
+        return callFunctionReturningInt(GET_TEMPORARY_STORAGE_MAX_TTL);
+    }
+
+    /**
+     * Creates a transaction script to set the maximum time to live that an entry in the native TemporaryStorage
+     * contract can have and initializes a {@link TransactionBuilder} based on this script.
+     * <p>
+     * This method can only be successfully invoked by the committee, i.e., the transaction has to be signed by the
+     * committee members. It is available since the Huyao hard fork (Neo 3.11).
+     *
+     * @param maxTTL the maximum time to live in milliseconds. At most 365 days.
+     * @return a {@link TransactionBuilder}.
+     */
+    public TransactionBuilder setTemporaryStorageMaxTTL(BigInteger maxTTL) {
+        return invokeFunction(SET_TEMPORARY_STORAGE_MAX_TTL, integer(maxTTL));
     }
 
 }
