@@ -488,15 +488,16 @@ public class PolicyContract extends SmartContract {
      * {@link TransactionBuilder} based on this script.
      * <p>
      * The hard fork becomes active {@code activationDelay} blocks after the block that includes the transaction. If
-     * the hard fork is already scheduled but not yet active, it is rescheduled. On success, the contract fires the
+     * the hard fork is already scheduled but not yet active, it is rescheduled. Rescheduling to the same height, or
+     * to a height that would break the order of the scheduled hard forks, fails. On success, the contract fires the
      * event {@code HardforkActivationScheduled} with the name of the hard fork and its activation height.
      * <p>
      * Only hard forks after Huyao can be activated this way, and only if the preceding hard fork is already
      * scheduled. The hard fork is identified by its name without the {@code HF_} prefix, e.g., {@code Iara}. The name
      * is case-sensitive.
      * <p>
-     * Be careful with the name: a node that does not know the hard fork stops processing blocks when it executes
-     * this invocation with the committee's signature.
+     * Be careful with the name: a committee-signed invocation with a name that a node does not know stops that node
+     * from processing blocks. A misspelled name is unknown to every node.
      * <p>
      * This method can only be successfully invoked by the committee, i.e., the transaction has to be signed by the
      * committee members. It is available since the Huyao hard fork (Neo 3.11).

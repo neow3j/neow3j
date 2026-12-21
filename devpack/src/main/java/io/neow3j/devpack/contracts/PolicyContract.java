@@ -310,15 +310,16 @@ public class PolicyContract extends ContractInterface {
      * Schedules the activation of a hard fork.
      * <p>
      * The hard fork becomes active {@code activationDelay} blocks after the block that includes the transaction. If
-     * the hard fork is already scheduled but not yet active, it is rescheduled. On success, the contract fires the
+     * the hard fork is already scheduled but not yet active, it is rescheduled. Rescheduling to the same height, or
+     * to a height that would break the order of the scheduled hard forks, fails. On success, the contract fires the
      * event {@code HardforkActivationScheduled} with the name of the hard fork and its activation height.
      * <p>
      * Only hard forks after Huyao can be activated this way, and only if the preceding hard fork is already
      * scheduled. The hard fork is identified by its name without the {@code HF_} prefix, e.g., {@code Iara}. The name
      * is case-sensitive.
      * <p>
-     * Be careful with the name: a node that does not know the hard fork stops processing blocks when it executes
-     * this invocation with the committee's signature.
+     * Be careful with the name: a committee-signed invocation with a name that a node does not know stops that node
+     * from processing blocks. A misspelled name is unknown to every node.
      * <p>
      * This method requires the committee's signature. It is available since the Huyao hard fork (Neo 3.11).
      *
@@ -330,6 +331,8 @@ public class PolicyContract extends ContractInterface {
 
     /**
      * Gets the maximum time to live that an entry in the native TemporaryStorage contract can have.
+     * <p>
+     * The value can exceed the range of a Java {@code int}. The default is 365 days.
      * <p>
      * This method is available since the Huyao hard fork (Neo 3.11).
      *
