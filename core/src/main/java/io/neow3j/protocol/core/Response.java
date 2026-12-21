@@ -1,5 +1,6 @@
 package io.neow3j.protocol.core;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import io.neow3j.protocol.deserializer.KeepAsJsonDeserialzier;
@@ -93,6 +94,15 @@ public class Response<T> {
 
         public void setCode(int code) {
             this.code = code;
+        }
+
+        /**
+         * @return the error code constant matching {@link #getCode()}, or null if the node returned a code that is
+         * not part of the Neo RPC error code specification.
+         */
+        @JsonIgnore
+        public RpcErrorCode getErrorCode() {
+            return RpcErrorCode.fromCode(code);
         }
 
         public String getMessage() {

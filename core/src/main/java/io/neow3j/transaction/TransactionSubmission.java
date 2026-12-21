@@ -2,6 +2,7 @@ package io.neow3j.transaction;
 
 import io.neow3j.protocol.Neow3j;
 import io.neow3j.protocol.core.Response;
+import io.neow3j.protocol.core.RpcErrorCode;
 import io.neow3j.protocol.core.response.NeoApplicationLog;
 import io.neow3j.protocol.core.response.NeoBlock;
 import io.neow3j.protocol.core.response.NeoGetApplicationLog;
@@ -26,12 +27,6 @@ import static io.neow3j.utils.Await.waitUntilTransactionIsExecuted;
 public class TransactionSubmission {
 
     private static final int LEGACY_NOT_FOUND = -100;
-
-    private static final int UNKNOWN_BLOCK = -101;
-
-    private static final int UNKNOWN_TRANSACTION = -103;
-
-    private static final int INVALID_PARAMS = -32602;
 
     private static final String UNKNOWN_TRANSACTION_OR_BLOCK_HASH = "Unknown transaction/blockhash";
 
@@ -159,7 +154,7 @@ public class TransactionSubmission {
             return null;
         }
         NeoGetBlock response = transaction.neow3j.getBlock(height, false).send();
-        if (isNotFoundRpcError(response.getError(), UNKNOWN_BLOCK, "Unknown block")) {
+        if (isNotFoundRpcError(response.getError(), RpcErrorCode.UNKNOWN_BLOCK, "Unknown block")) {
             return null;
         }
         NeoBlock block = response.getBlock();
@@ -175,8 +170,8 @@ public class TransactionSubmission {
         NeoGetApplicationLog response = transaction.neow3j.getApplicationLog(getTxId()).send();
         Response.Error error = response.getError();
         // Neo's ApplicationLogs plugin reports missing logs via Invalid params with a specific JSON data string.
-        if (isNotFoundRpcError(error, UNKNOWN_TRANSACTION, UNKNOWN_TRANSACTION_OR_BLOCK_HASH)
-                || (error != null && error.getCode() == INVALID_PARAMS
+        if (isNotFoundRpcError(error, RpcErrorCode.UNKNOWN_TRANSACTION, UNKNOWN_TRANSACTION_OR_BLOCK_HASH)
+                || (error != null && error.getErrorCode() == RpcErrorCode.INVALID_PARAMS
                 && ("\"" + UNKNOWN_TRANSACTION_OR_BLOCK_HASH + "\"").equals(error.getData()))) {
             return null;
         }
@@ -205,8 +200,9 @@ public class TransactionSubmission {
      * @param legacyNotFoundMessage the expected message for the missing resource on older nodes.
      * @return true if the error matches the current code or the legacy code and message.
      */
-    private static boolean isNotFoundRpcError(Response.Error error, int notFoundCode, String legacyNotFoundMessage) {
-        return error != null && (error.getCode() == notFoundCode
+    private static boolean isNotFoundRpcError(Response.Error error, RpcErrorCode notFoundCode,
+            String legacyNotFoundMessage) {
+        return error != null && (error.getErrorCode() == notFoundCode
                 || (error.getCode() == LEGACY_NOT_FOUND && legacyNotFoundMessage.equals(error.getMessage())));
     }
 }
