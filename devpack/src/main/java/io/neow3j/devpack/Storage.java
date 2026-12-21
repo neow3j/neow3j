@@ -7,6 +7,7 @@ import io.neow3j.devpack.constants.StackItemType;
 
 import static io.neow3j.devpack.constants.InteropService.SYSTEM_STORAGE_LOCAL_DELETE;
 import static io.neow3j.devpack.constants.InteropService.SYSTEM_STORAGE_LOCAL_FIND;
+import static io.neow3j.devpack.constants.InteropService.SYSTEM_STORAGE_LOCAL_FINDWITHSTART;
 import static io.neow3j.devpack.constants.InteropService.SYSTEM_STORAGE_LOCAL_GET;
 import static io.neow3j.devpack.constants.InteropService.SYSTEM_STORAGE_LOCAL_PUT;
 
@@ -895,5 +896,62 @@ public class Storage {
     public static native Iterator find(ByteStringType prefix, int findOptions);
 
     // endregion find
+    // region find with start
+
+    /**
+     * Returns an iterator over the entries found under the given key prefix, starting at the key
+     * {@code prefix + start}.
+     * <p>
+     * The start key is included. If no entry exists at the start key, the iterator begins with the next key in the
+     * direction of the iteration. With {@link FindOptions#Backwards} that is the next smaller key, and the iterator
+     * moves from the start key towards the beginning of the prefix. Only entries under the prefix are returned.
+     * <p>
+     * With {@link FindOptions#Backwards} and an empty {@code start}, the iteration begins at the prefix itself and
+     * returns at most the entry stored exactly under {@code prefix}. To iterate backwards over all entries under a
+     * prefix, use {@link #find(byte[], int)}.
+     * <p>
+     * The find options control the kind of iterator in the same way as in {@link #find(byte[], int)}.
+     * {@link FindOptions#RemovePrefix} removes only {@code prefix} from the keys, not {@code start}.
+     * <p>
+     * Requires the Huyao hard fork (Neo 3.11) to be active on the network. Before that, an invocation that reaches
+     * this method fails.
+     *
+     * @param prefix      the key prefix.
+     * @param start       the part of the start key that follows the prefix.
+     * @param findOptions the find options to control the kind of iterator to return.
+     * @return an iterator over key, values or key-value pairs found under the given prefix.
+     * @since 3.25.2
+     */
+    @Instruction(interopService = SYSTEM_STORAGE_LOCAL_FINDWITHSTART)
+    public static native Iterator findWithStart(byte[] prefix, byte[] start, int findOptions);
+
+    /**
+     * Returns an iterator over the entries found under the given key prefix, starting at the key
+     * {@code prefix + start}.
+     * <p>
+     * The start key is included. If no entry exists at the start key, the iterator begins with the next key in the
+     * direction of the iteration. With {@link FindOptions#Backwards} that is the next smaller key, and the iterator
+     * moves from the start key towards the beginning of the prefix. Only entries under the prefix are returned.
+     * <p>
+     * With {@link FindOptions#Backwards} and an empty {@code start}, the iteration begins at the prefix itself and
+     * returns at most the entry stored exactly under {@code prefix}. To iterate backwards over all entries under a
+     * prefix, use {@link #find(ByteStringType, int)}.
+     * <p>
+     * The find options control the kind of iterator in the same way as in {@link #find(ByteStringType, int)}.
+     * {@link FindOptions#RemovePrefix} removes only {@code prefix} from the keys, not {@code start}.
+     * <p>
+     * Requires the Huyao hard fork (Neo 3.11) to be active on the network. Before that, an invocation that reaches
+     * this method fails.
+     *
+     * @param prefix      the key prefix.
+     * @param start       the part of the start key that follows the prefix.
+     * @param findOptions the find options to control the kind of iterator to return.
+     * @return an iterator over key, values or key-value pairs found under the given prefix.
+     * @since 3.25.2
+     */
+    @Instruction(interopService = SYSTEM_STORAGE_LOCAL_FINDWITHSTART)
+    public static native Iterator findWithStart(ByteStringType prefix, ByteStringType start, int findOptions);
+
+    // endregion find with start
 
 }
