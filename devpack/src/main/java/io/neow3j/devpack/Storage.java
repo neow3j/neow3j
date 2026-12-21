@@ -906,6 +906,10 @@ public class Storage {
      * direction of the iteration. With {@link FindOptions#Backwards} that is the next smaller key, and the iterator
      * moves from the start key towards the beginning of the prefix. Only entries under the prefix are returned.
      * <p>
+     * With {@link FindOptions#Backwards} and an empty {@code start}, the iteration begins at the prefix itself and
+     * returns at most the entry stored exactly under {@code prefix}. To iterate backwards over all entries under a
+     * prefix, use {@link #find(byte[], int)}.
+     * <p>
      * The find options control the kind of iterator in the same way as in {@link #find(byte[], int)}.
      * {@link FindOptions#RemovePrefix} removes only {@code prefix} from the keys, not {@code start}.
      * <p>
@@ -928,6 +932,10 @@ public class Storage {
      * The start key is included. If no entry exists at the start key, the iterator begins with the next key in the
      * direction of the iteration. With {@link FindOptions#Backwards} that is the next smaller key, and the iterator
      * moves from the start key towards the beginning of the prefix. Only entries under the prefix are returned.
+     * <p>
+     * With {@link FindOptions#Backwards} and an empty {@code start}, the iteration begins at the prefix itself and
+     * returns at most the entry stored exactly under {@code prefix}. To iterate backwards over all entries under a
+     * prefix, use {@link #find(ByteStringType, int)}.
      * <p>
      * The find options control the kind of iterator in the same way as in {@link #find(ByteStringType, int)}.
      * {@link FindOptions#RemovePrefix} removes only {@code prefix} from the keys, not {@code start}.

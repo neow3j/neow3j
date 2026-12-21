@@ -1592,11 +1592,30 @@ public class StorageIntegrationTest {
 
     @Test
     public void findWithStartBackwards() throws IOException {
-        List<StackItem> entries = ct.callAndTraverseIterator(testName);
+        List<StackItem> entries = ct.callAndTraverseIterator(testName, byteArray("01"));
+
+        // The entry fe01 lies below the prefix and is not returned.
+        assertThat(entries, hasSize(2));
+        assertThat(entries.get(0).getHexString(), is("ff01"));
+        assertThat(entries.get(1).getHexString(), is("ff00"));
+    }
+
+    @Test
+    public void findWithStartBackwardsFromMissingStartKey() throws IOException {
+        // No entry exists at the start key ff0101, i.e., the iterator begins with the next smaller key, ff01.
+        List<StackItem> entries = ct.callAndTraverseIterator("findWithStartBackwards", byteArray("0101"));
 
         assertThat(entries, hasSize(2));
         assertThat(entries.get(0).getHexString(), is("ff01"));
         assertThat(entries.get(1).getHexString(), is("ff00"));
+    }
+
+    @Test
+    public void findWithStartBackwardsWithEmptyStart() throws IOException {
+        // The iteration begins at the prefix itself, under which no entry is stored.
+        List<StackItem> entries = ct.callAndTraverseIterator("findWithStartBackwards", byteArray(new byte[0]));
+
+        assertThat(entries, hasSize(0));
     }
 
     // endregion find with start
@@ -2476,10 +2495,10 @@ public class StorageIntegrationTest {
             return Storage.findWithStart(prefix, start, FindOptions.KeysOnly | FindOptions.RemovePrefix);
         }
 
-        public static Iterator<ByteString> findWithStartBackwards() {
+        public static Iterator<ByteString> findWithStartBackwards(ByteString start) {
             prepareStorageForFindBackwards();
-            return Storage.findWithStart(hexToBytes("ff"), hexToBytes("01"),
-                    FindOptions.KeysOnly | FindOptions.Backwards);
+            Storage.put(hexToBytes("fe01"), hexToBytes("aabbcc"));
+            return Storage.findWithStart(hexToBytes("ff"), start, FindOptions.KeysOnly | FindOptions.Backwards);
         }
 
         private static void prepareStorageForFindBackwards() {
