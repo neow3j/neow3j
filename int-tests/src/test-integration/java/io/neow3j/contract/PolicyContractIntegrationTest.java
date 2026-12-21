@@ -3,6 +3,7 @@ package io.neow3j.contract;
 import io.neow3j.contract.types.WhitelistFeeEntry;
 import io.neow3j.protocol.Neow3j;
 import io.neow3j.protocol.core.response.NeoApplicationLog;
+import io.neow3j.protocol.core.response.Notification;
 import io.neow3j.protocol.http.HttpService;
 import io.neow3j.test.NeoTestContainer;
 import io.neow3j.transaction.Transaction;
@@ -40,6 +41,7 @@ import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Testcontainers
@@ -389,6 +391,65 @@ public class PolicyContractIntegrationTest {
         assertThat(contractsFinal, hasSize(1));
         // Only the Neo transfer method whitelist entry is expected to remain.
         assertThat(contractsFinal, contains(expectedWhitelistNeo));
+    }
+
+    @Test
+    public void testGetHardforkActivationHeight() throws Throwable {
+        // The test network activates all hard forks up to Huyao at block 0.
+        assertThat(policyContract.getHardforkActivationHeight("Huyao"), is(BigInteger.ZERO));
+        // The name is case-sensitive and has no "HF_" prefix.
+        assertNull(policyContract.getHardforkActivationHeight("huyao"));
+        assertNull(policyContract.getHardforkActivationHeight("HF_Huyao"));
+        assertNull(policyContract.getHardforkActivationHeight("NotAHardfork"));
+    }
+
+    @Test
+    public void testActivateHardfork() throws Throwable {
+        assertNull(policyContract.getHardforkActivationHeight("Iara"));
+
+        // The delay is long enough that the hard fork does not become active while the tests run.
+        BigInteger activationDelay = BigInteger.valueOf(100000);
+        Transaction tx = policyContract.activateHardfork("Iara", activationDelay)
+                .signers(calledByEntry(COMMITTEE_ACCOUNT))
+                .getUnsignedTransaction();
+        Witness multiSigWitness = createMultiSigWitness(
+                Collections.singletonList(signMessage(tx.getHashData(), DEFAULT_ACCOUNT.getECKeyPair())),
+                COMMITTEE_ACCOUNT.getVerificationScript());
+        Hash256 txHash = tx.addWitness(multiSigWitness).send().getSendRawTransaction().getHash();
+        waitUntilTransactionIsExecuted(txHash, neow3j);
+
+        BigInteger txHeight = neow3j.getTransactionHeight(txHash).send().getHeight();
+        BigInteger expectedActivationHeight = txHeight.add(activationDelay);
+        assertThat(policyContract.getHardforkActivationHeight("Iara"), is(expectedActivationHeight));
+
+        NeoApplicationLog.Execution execution = neow3j.getApplicationLog(txHash).send().getApplicationLog()
+                .getFirstExecution();
+        assertThat(execution.getState(), is(NeoVMStateType.HALT));
+        assertThat(execution.getNotifications(), hasSize(1));
+        Notification notification = execution.getNotifications().get(0);
+        assertThat(notification.getContract(), is(PolicyContract.SCRIPT_HASH));
+        assertThat(notification.getEventName(), is("HardforkActivationScheduled"));
+        assertThat(notification.getState().getList().get(0).getString(), is("Iara"));
+        assertThat(notification.getState().getList().get(1).getInteger(), is(expectedActivationHeight));
+    }
+
+    @Test
+    public void testSetAndGetTemporaryStorageMaxTTL() throws Throwable {
+        BigInteger expectedInitialMaxTTL = new BigInteger("31536000000"); // 365 days in milliseconds
+        BigInteger expectedNewMaxTTL = new BigInteger("86400000"); // 1 day in milliseconds
+
+        assertThat(policyContract.getTemporaryStorageMaxTTL(), is(expectedInitialMaxTTL));
+
+        Transaction tx = policyContract.setTemporaryStorageMaxTTL(expectedNewMaxTTL)
+                .signers(calledByEntry(COMMITTEE_ACCOUNT))
+                .getUnsignedTransaction();
+        Witness multiSigWitness = createMultiSigWitness(
+                Collections.singletonList(signMessage(tx.getHashData(), DEFAULT_ACCOUNT.getECKeyPair())),
+                COMMITTEE_ACCOUNT.getVerificationScript());
+        Hash256 txHash = tx.addWitness(multiSigWitness).send().getSendRawTransaction().getHash();
+        waitUntilTransactionIsExecuted(txHash, neow3j);
+
+        assertThat(policyContract.getTemporaryStorageMaxTTL(), is(expectedNewMaxTTL));
     }
 
 }

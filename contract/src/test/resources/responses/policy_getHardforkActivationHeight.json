@@ -1,0 +1,16 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "script": "DAVIdXlhbxHAHwwbZ2V0SGFyZGZvcmtBY3RpdmF0aW9uSGVpZ2h0DBR7xoHAofcdVDRXtou6jV+f3U5ezEFifVtS",
+    "state": "HALT",
+    "gasconsumed": "36119",
+    "exception": null,
+    "stack": [
+      {
+        "type": "Integer",
+        "value": "21560000"
+      }
+    ]
+  }
+}

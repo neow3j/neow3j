@@ -41,6 +41,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class PolicyContractTest {
@@ -519,6 +520,52 @@ public class PolicyContractTest {
                 .toArray();
 
         TransactionBuilder b = policyContract.recoverFund(accountToRecoverFrom, NeoToken.SCRIPT_HASH);
+        assertThat(b.getScript(), is(expectedScript));
+    }
+
+    @Test
+    public void testGetHardforkActivationHeight() throws IOException {
+        setUpWireMockForInvokeFunction("getHardforkActivationHeight", "policy_getHardforkActivationHeight.json");
+        assertThat(policyContract.getHardforkActivationHeight("Huyao"), is(new BigInteger("21560000")));
+    }
+
+    @Test
+    public void testGetHardforkActivationHeight_notScheduled() throws IOException {
+        setUpWireMockForInvokeFunction("getHardforkActivationHeight",
+                "policy_getHardforkActivationHeight_notScheduled.json");
+        assertNull(policyContract.getHardforkActivationHeight("Iara"));
+    }
+
+    @Test
+    public void testActivateHardfork() {
+        byte[] expectedScript = new ScriptBuilder()
+                .contractCall(
+                        PolicyContract.SCRIPT_HASH,
+                        "activateHardfork",
+                        asList(string("Iara"), integer(100)))
+                .toArray();
+
+        TransactionBuilder b = policyContract.activateHardfork("Iara", BigInteger.valueOf(100));
+        assertThat(b.getScript(), is(expectedScript));
+    }
+
+    @Test
+    public void testGetTemporaryStorageMaxTTL() throws IOException {
+        setUpWireMockForInvokeFunction("getTemporaryStorageMaxTTL", "policy_getTemporaryStorageMaxTTL.json");
+        assertThat(policyContract.getTemporaryStorageMaxTTL(), is(new BigInteger("31536000000")));
+    }
+
+    @Test
+    public void testSetTemporaryStorageMaxTTL() {
+        BigInteger maxTTL = new BigInteger("86400000");
+        byte[] expectedScript = new ScriptBuilder()
+                .contractCall(
+                        PolicyContract.SCRIPT_HASH,
+                        "setTemporaryStorageMaxTTL",
+                        singletonList(integer(maxTTL)))
+                .toArray();
+
+        TransactionBuilder b = policyContract.setTemporaryStorageMaxTTL(maxTTL);
         assertThat(b.getScript(), is(expectedScript));
     }
 
