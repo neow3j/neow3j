@@ -17,6 +17,12 @@ import static io.neow3j.devpack.constants.CallFlags.ReadOnly;
  * storage of the contract that calls them. An entry is stored with an expiration timestamp. Once the timestamp of
  * the current block is greater than that timestamp, the entry can no longer be read, and the node removes it later.
  * <p>
+ * Timestamps are in milliseconds and are of type {@code int}, like {@link io.neow3j.devpack.Runtime#getTime()}. In
+ * a contract, an {@code int} is not limited to 32 bits, but the Java compiler computes constant expressions with 32
+ * bits. A constant time to live of more than about 24.8 days in milliseconds, e.g.,
+ * {@code 30 * 24 * 60 * 60 * 1000}, therefore overflows without an error. Write such a value with
+ * {@link io.neow3j.devpack.StringLiteralHelper#stringToInt(String)}, e.g., {@code stringToInt("2592000000")}.
+ * <p>
  * The contract is available since the Huyao hard fork (Neo 3.11).
  *
  * @since 3.25.2

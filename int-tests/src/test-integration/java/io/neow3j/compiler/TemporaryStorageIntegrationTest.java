@@ -1,7 +1,6 @@
 package io.neow3j.compiler;
 
 import io.neow3j.devpack.ByteString;
-import io.neow3j.devpack.Hash160;
 import io.neow3j.devpack.Iterator;
 import io.neow3j.devpack.Iterator.Struct;
 import io.neow3j.devpack.Runtime;
@@ -12,6 +11,8 @@ import io.neow3j.devpack.contracts.TemporaryStorage;
 import io.neow3j.protocol.core.response.InvocationResult;
 import io.neow3j.protocol.core.stackitem.StackItem;
 import io.neow3j.types.ContractParameter;
+import io.neow3j.types.Hash160;
+import io.neow3j.types.NeoVMStateType;
 import io.neow3j.utils.Numeric;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,9 @@ import java.util.List;
 import static io.neow3j.devpack.StringLiteralHelper.hexToBytes;
 import static io.neow3j.test.TestProperties.temporaryStorageContractHash;
 import static io.neow3j.types.ContractParameter.byteArray;
+import static io.neow3j.types.ContractParameter.hash160;
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -116,6 +119,28 @@ public class TemporaryStorageIntegrationTest {
     }
 
     @Test
+    public void putWithExpiredValidTill() throws IOException {
+        InvocationResult res = ct.callInvokeFunction(testName, KEY, VALUE).getInvocationResult();
+        assertThat(res.getState(), is(NeoVMStateType.FAULT));
+        assertThat(res.getException(), containsString("validTill has already expired"));
+    }
+
+    @Test
+    public void renewWithoutEntry() throws IOException {
+        InvocationResult res = ct.callInvokeFunction(testName, KEY).getInvocationResult();
+        assertThat(res.getState(), is(NeoVMStateType.FAULT));
+        assertThat(res.getException(), containsString("old record not found"));
+    }
+
+    @Test
+    public void getWithContractHashNotDeployed() throws IOException {
+        Hash160 notDeployed = new Hash160("0x0000000000000000000000000000000000000001");
+        InvocationResult res = ct.callInvokeFunction(testName, hash160(notDeployed), KEY).getInvocationResult();
+        assertThat(res.getState(), is(NeoVMStateType.FAULT));
+        assertThat(res.getException(), containsString("calling contract not found"));
+    }
+
+    @Test
     public void getHash() throws IOException {
         InvocationResult res = ct.callInvokeFunction(testName).getInvocationResult();
         assertThat(res.getStack().get(0).getHexString(),
@@ -186,7 +211,19 @@ public class TemporaryStorageIntegrationTest {
             return timestamps;
         }
 
-        public static Hash160 getHash() {
+        public static void putWithExpiredValidTill(ByteString key, ByteString value) {
+            temporaryStorage.put(key, value, Runtime.getTime() - 1);
+        }
+
+        public static void renewWithoutEntry(ByteString key) {
+            temporaryStorage.renew(key, Runtime.getTime() + 60_000);
+        }
+
+        public static ByteString getWithContractHashNotDeployed(io.neow3j.devpack.Hash160 contract, ByteString key) {
+            return temporaryStorage.get(contract, key);
+        }
+
+        public static io.neow3j.devpack.Hash160 getHash() {
             return temporaryStorage.getHash();
         }
 
