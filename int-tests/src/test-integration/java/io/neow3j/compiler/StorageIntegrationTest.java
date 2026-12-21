@@ -1567,6 +1567,39 @@ public class StorageIntegrationTest {
     }
 
     // endregion find
+    // region find with start
+
+    @Test
+    public void findWithStartByByteArray() throws IOException {
+        List<StackItem> entries = ct.callAndTraverseIterator(testName);
+
+        assertThat(entries, hasSize(2));
+        assertThat(entries.get(0).getList().get(0).getHexString(), is("ff01"));
+        assertThat(entries.get(0).getList().get(1).getHexString(), is("445566"));
+        assertThat(entries.get(1).getList().get(0).getHexString(), is("ff02"));
+        assertThat(entries.get(1).getList().get(1).getHexString(), is("778899"));
+    }
+
+    @Test
+    public void findWithStartByByteString() throws IOException {
+        // No entry exists at the start key ff0001, i.e., the iterator begins with the next key, ff01.
+        List<StackItem> entries = ct.callAndTraverseIterator(testName, byteArray("ff"), byteArray("0001"));
+
+        assertThat(entries, hasSize(2));
+        assertThat(entries.get(0).getHexString(), is("01"));
+        assertThat(entries.get(1).getHexString(), is("02"));
+    }
+
+    @Test
+    public void findWithStartBackwards() throws IOException {
+        List<StackItem> entries = ct.callAndTraverseIterator(testName);
+
+        assertThat(entries, hasSize(2));
+        assertThat(entries.get(0).getHexString(), is("ff01"));
+        assertThat(entries.get(1).getHexString(), is("ff00"));
+    }
+
+    // endregion find with start
 
     static class StorageIntegrationTestContract {
         // region store
@@ -2431,6 +2464,22 @@ public class StorageIntegrationTest {
         public static Iterator<Struct<ByteString, ByteString>> findBackwards() {
             prepareStorageForFindBackwards();
             return Storage.find(hexToBytes("ff"), FindOptions.Backwards);
+        }
+
+        public static Iterator<Struct<ByteString, ByteString>> findWithStartByByteArray() {
+            prepareStorageForFindBackwards();
+            return Storage.findWithStart(hexToBytes("ff"), hexToBytes("01"), FindOptions.None);
+        }
+
+        public static Iterator<ByteString> findWithStartByByteString(ByteString prefix, ByteString start) {
+            prepareStorageForFindBackwards();
+            return Storage.findWithStart(prefix, start, FindOptions.KeysOnly | FindOptions.RemovePrefix);
+        }
+
+        public static Iterator<ByteString> findWithStartBackwards() {
+            prepareStorageForFindBackwards();
+            return Storage.findWithStart(hexToBytes("ff"), hexToBytes("01"),
+                    FindOptions.KeysOnly | FindOptions.Backwards);
         }
 
         private static void prepareStorageForFindBackwards() {

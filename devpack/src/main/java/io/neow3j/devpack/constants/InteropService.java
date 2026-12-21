@@ -183,6 +183,13 @@ public enum InteropService {
     SYSTEM_STORAGE_FIND,
 
     /**
+     * Finds the entries from the storage with a given prefix, starting at a given key below that prefix.
+     * <p>
+     * Available since the Huyao hard fork (Neo 3.11).
+     */
+    SYSTEM_STORAGE_FINDWITHSTART,
+
+    /**
      * Puts a new entry into the storage.
      */
     SYSTEM_STORAGE_PUT,
@@ -201,6 +208,14 @@ public enum InteropService {
      * Finds the entries from the local contract storage with a given prefix.
      */
     SYSTEM_STORAGE_LOCAL_FIND,
+
+    /**
+     * Finds the entries from the local contract storage with a given prefix, starting at a given key below that
+     * prefix.
+     * <p>
+     * Available since the Huyao hard fork (Neo 3.11).
+     */
+    SYSTEM_STORAGE_LOCAL_FINDWITHSTART,
 
     /**
      * Puts a new entry into the local contract storage.
