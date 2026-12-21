@@ -74,6 +74,7 @@ import static io.neow3j.test.TestProperties.gasTokenHash;
 import static io.neow3j.test.TestProperties.gasTokenName;
 import static io.neow3j.test.TestProperties.neoTokenHash;
 import static io.neow3j.test.TestProperties.oracleContractHash;
+import static io.neow3j.test.TestProperties.temporaryStorageContractHash;
 import static io.neow3j.test.TestProperties.treasuryContractHash;
 import static io.neow3j.transaction.AccountSigner.calledByEntry;
 import static io.neow3j.types.ContractParameter.any;
@@ -461,6 +462,12 @@ public class Neow3jReadOnlyIntegrationTest {
         assertThat(manifest10.getPermissions().get(0).getMethods().get(0), is("*"));
         assertThat(manifest10.getTrusts(), hasSize(0));
         assertNull(manifest10.getExtra());
+
+        ContractState contractState11 = nativeContracts.get(11);
+        assertThat(contractState11.getId().intValue(), is(-12));
+        assertThat(contractState11.getHash(), is(new Hash160(temporaryStorageContractHash())));
+        assertThat(contractState11.getManifest().getName(), is("TemporaryStorage"));
+        assertThat(contractState11.getManifest().getAbi().getMethods(), hasSize(9));
     }
 
     @Test

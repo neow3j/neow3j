@@ -20,6 +20,7 @@ public enum NativeContract {
     OracleContract(NativeContract.OracleContractScriptHash),
     Notary(NativeContract.NotaryScriptHash),
     Treasury(NativeContract.TreasuryScriptHash),
+    TemporaryStorage(NativeContract.TemporaryStorageScriptHash),
     // This value is required as default dummy value in the Permission annotation interface.
     None(Hash160.ZERO.toString());
 
@@ -34,6 +35,7 @@ public enum NativeContract {
     public static final String OracleContractScriptHash = "0xfe924b7cfe89ddd271abaf7210a80a7e11178758";
     public static final String NotaryScriptHash = "0xc1e14f19c3e60d0b9244d06dd7ba9b113135ec3b";
     public static final String TreasuryScriptHash = "0x156326f25b1b5d839a4d326aeaa75383c9563ac1";
+    public static final String TemporaryStorageScriptHash = "0x93463501fc72d6a55ba38ead9c8b1ae91b15c2bb";
 
     private final Hash160 contractHash;
 

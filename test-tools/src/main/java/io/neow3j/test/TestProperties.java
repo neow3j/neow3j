@@ -129,6 +129,10 @@ public class TestProperties {
         return getValue("treasuryContractHash");
     }
 
+    public static String temporaryStorageContractHash() {
+        return getValue("temporaryStorageContractHash");
+    }
+
     public static String gasTokenName() {
         return getValue("gasTokenName");
     }
